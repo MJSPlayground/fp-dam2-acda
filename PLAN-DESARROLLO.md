@@ -9,7 +9,7 @@
 | Orden de producción | Referencia docente interna | Carpeta web | Resultado |
 | --- | --- | --- | --- |
 | 1 | UT5 · JDBC | `docs/jdbc/` | Tema completo, proyecto guiado incremental, práctica final Base/Aplicación/Reto avanzado, solución, Ampliación y repaso pendiente |
-| 2 | UT6 · Cloud Firestore | `docs/firestore/` | Ídem, con API REST y colección Postman importable y validada |
+| 2 | UT6 · Cloud Firestore | `docs/firestore/` | Ídem, con Cloud Firestore real, consola e interfaz preparada |
 | 3 | UT7 · MongoDB | `docs/mongodb/` | Ídem, reaprovechando conocimientos Spring/REST |
 | 4 | UT1 · Ficheros | `docs/ficheros/` | Revisión y sustitución gradual del material histórico según el índice nuevo |
 | 5 | UT2 · Hibernate | `docs/hibernate/` | Tema completo con relaciones 1:1, 1:N, M:N, transacciones y HQL básico |
@@ -54,14 +54,14 @@ Todas las interfaces serán **JavaFX o web preparadas**, sin trabajo de frontend
 
 - Reutilizar la canalización `.github/workflows/validate.yml` y los scripts `scripts/check_links.py`, `scripts/check_site_ui.py`, `scripts/export_pdfs.py`, `scripts/package_projects.py` y `scripts/test_project_packages.py`; ampliar controles si el nuevo formato los requiere. Ajustar expectativas históricas de «una guiada por bloque / tres finales» antes de usar QA.
 - Ejecutar Java 25/Maven Wrapper desde **copias limpias** del starter y de las soluciones, con versiones compatibles comprobadas. No comprometer secretos ni `target/` y no empaquetar recursos ajenos.
-- Probar reglas de negocio **en servicios**, excepciones propias cuando correspondan, propagación de causas técnicas, transacciones/rollback, mensajes y estados de UI. Para API REST, verificar 2xx/4xx/5xx adecuados, errores estructurados y colección Postman en especial para Firestore.
+- Probar reglas de negocio **en servicios**, excepciones propias cuando correspondan, propagación de causas técnicas, transacciones/rollback, mensajes y estados de UI. Para API REST, verificar 2xx/4xx/5xx adecuados, errores estructurados y colección Postman en MongoDB desde el arranque.
 - Inspeccionar en navegador local Zensical: navegación, responsive, claro/oscuro, figuras, recursos de descarga y funcionamiento de los enlaces. Comprobar PDF renderizado e identificar capturas reales pendientes en `CAPTURAS-PENDIENTES.md`.
 - La URL de GitHub Pages **refleja los commits ya desplegados desde `main`**: comprobar el resultado público tras cada hito importante y diferenciar entre commit subido, workflow completado y web publicada. La validación local sigue siendo necesaria antes de cada push; evitar asumir despliegue inmediato.
 - Proponer mejoras de UX compatibles con los estilos existentes; evitar rediseñar todo por estética o introducir dependencias innecesarias.
 
 ## 6. Commits, límites y reanudación
 
-- Commits con nombres reconocibles, por ejemplo `docs(jdbc): explicar conexiones y preparar ejemplo`, `feat(jdbc): implementar repositorio y pruebas de CRUD`, `docs(firestore): incorporar guía REST y colección Postman`.
+- Commits con nombres reconocibles, por ejemplo `docs(jdbc): explicar conexiones y preparar ejemplo`, `feat(jdbc): implementar repositorio y pruebas de CRUD`, `docs(mongodb): incorporar guía REST y colección Postman`.
 - **Preferir commits pequeños en `main`, con pruebas y contenidos terminados**, antes de agotar el contexto. Hacer `push` después de cada hito autónomo; comprobar el resultado de Actions. Si falla la validación pública, reparar con un commit posterior o revertir, sin reescribir historial ni forzar pushes.
 - Nunca declarar «funciona» solo por la compilación de la web: contrastar starter, solución, UI y el comportamiento real.
 - Si una API externa, licencia o entorno impiden una verificación, registrar la limitación exacta y continuar con partes independientes sin fingir disponibilidad.

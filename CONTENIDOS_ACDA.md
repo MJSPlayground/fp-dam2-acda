@@ -119,7 +119,7 @@ Es un **objetivo transversal desde UT1**, no un temario nuevo que se imparta ín
 - Datos de solo lectura de ejemplo preferentemente en `src/main/resources/data/` y cargados como recursos; archivos que el programa vaya a crear/modificar en una **ubicación externa y configurable**, nunca en recursos empaquetados.
 - Interfaces gráficas **completamente construidas, atractivas, accesibles y funcionales** desde la base del ejercicio: **JavaFX** para ficheros, Hibernate y JDBC; **web preparada** para Spring, Firestore y MongoDB, salvo una justificación técnica mejor. El alumnado **no tendrá que crear o editar vistas, JavaScript, FXML, CSS ni componentes frontend**.
 - En REST, los controladores/backend **sí pueden ser parte del aprendizaje** porque enrutan peticiones y definen respuestas. El frontend web permanece terminado, con contratos y estados de error previstos; las páginas deben indicar qué backend se completa. No llamar «frontend» a los endpoints REST que deben programar.
-- Para **Firestore** entregar además una colección **Postman importable con todas las peticiones, variables, cuerpos y ejemplos de error ya preparados**, para ejecutar sin construir manualmente las peticiones. Usar la misma idea donde aporte valor a otras API.
+- Para **MongoDB**, desde la primera sesión, entregar una colección **Postman importable con todas las peticiones, variables, cuerpos y ejemplos de error ya preparados**, para ejecutar sin construir manualmente las peticiones. Usar la misma idea donde aporte valor a otras API.
 - Proporcionar datos de ejemplo, modo de reinicio/restablecimiento, README, pruebas de funcionamiento y solución íntegra. Mantener coherencia entre frontend, controladores, servicios, repositorios, datos y tests.
 - Las credenciales y claves privadas nunca se incluyen en Git, archivos ZIP públicos, ejemplos en claro ni logs. Preparar `.env.example` o configuración equivalente sin secretos.
 - Aplicar el estándar `MJSPlayground/ai-workspace/TEACHING-STANDARD.md` a los criterios generales **excepto donde este índice establezca explícitamente la nueva metodología específica de ACDA**. Actualizar posteriormente los pasajes específicos obsoletos del estándar y las skills, sin cambiar en silencio las pautas de otros módulos.
@@ -351,7 +351,9 @@ Cinco proyectos opcionales **en preparación**.
 ## Bases de datos documentales con Cloud Firestore
 
 **Dedicación orientativa:** 7 horas.  
-**Propósito:** modelar documentos y colecciones, implementar persistencia en Firestore y exponerla mediante una API REST comprensible, segura y verificable.
+**Referencia de programación:** RA5. La cobertura de los CE relativos a XML se revisará con el docente.
+
+**Propósito:** modelar documentos, configurar Cloud Firestore Standard, implementar CRUD y consultas con el SDK Java, validar reglas en servicio y comprobar los datos en la interfaz preparada y la consola.
 
 ### Bloque 1. Modelo documental y Firestore
 
@@ -362,9 +364,9 @@ Cinco proyectos opcionales **en preparación**.
 
 ### Bloque 2. Configuración y acceso seguro
 
-- **Proyecto y base Firestore:** consola, región y configuración inicial.
+- **Proyecto y base Firestore:** Gmail personal como requisito de clase, proyecto propio exclusivo de prácticas, plan Spark, base Standard y reglas de cliente cerradas.
 - **Firebase Admin SDK desde Spring Boot:** dependencias, inicialización y conexión.
-- **Credenciales y permisos:** cuentas de servicio, IAM, variables de entorno y protección de secretos. Diferenciar los privilegios del SDK Admin de las reglas de seguridad de clientes; **nunca** poner claves privadas en recursos públicos ni en el frontend.
+- **Credenciales y permisos:** identidad de consola, identidad Java, Firebase Authentication, ADC local o cuenta de servicio con clave externa, IAM, variables de entorno y protección de secretos. Diferenciar los privilegios del SDK Admin de las reglas de seguridad de clientes; **nunca** poner claves privadas en recursos públicos ni en el frontend.
 
 ### Bloque 3. Persistencia, consultas y servicios
 
@@ -373,24 +375,15 @@ Cinco proyectos opcionales **en preparación**.
 - **Consultas:** igualdad, rangos, condiciones combinadas y ordenación.
 - **Índices y paginación:** límites, cursores e interpretación de requisitos de índices; nivel introductorio, aprovechando los resultados reales del proyecto.
 
-### Bloque 4. API REST y pruebas
+### Proyecto guiado incremental — Reservas de espacios
 
-- **HTTP:** peticiones, respuestas, cabeceras, JSON, métodos y códigos de estado.
-- **Diseño REST:** recursos, rutas, GET/POST/PUT/PATCH/DELETE, idempotencia y operaciones.
-- **Controladores Spring Boot:** `@RestController`, rutas, parámetros, cuerpos y `ResponseEntity`.
-- **DTO y validación de entrada:** distinguir representación pública de modelo persistido.
-- **Errores REST:** excepciones de negocio, manejador común (por ejemplo `@RestControllerAdvice`), formato de error y uso coherente de 400, 404, 409 y 500.
-- **Postman:** importar una **colección completa ya preparada** y modificar únicamente variables, IDs o datos de petición; observar tanto respuestas correctas como errores.
-
-### Proyecto guiado incremental — API de reservas de espacios
-
-**Interfaz web terminada y API base preparada**, con rutas y operaciones iniciales de ejemplo para poder usar la aplicación desde el primer paso. Completar progresivamente repositorio Firestore, servicio, modelos, validaciones y nuevos endpoints REST. Debe comprenderse qué ruta, método, cuerpo y respuesta corresponde a cada operación, y el alumno implementará parte de esos controladores. Incluir desde el comienzo una **colección Postman importable**, peticiones CRUD, variables, ejemplos correctos e incorrectos y documentación breve para ejecutarlas; el frontend no se modifica.
+Interfaz web, arranque y adaptador preparados. Completar modelo, repositorio Java y servicio por etapas. Verificar cada avance en pantalla y comprobar los datos en Cloud Firestore tras reiniciar la aplicación.
 
 ### Práctica final — Ampliación del sistema de reservas
 
-- **Base:** nuevos endpoints y persistencia documental con validaciones.
-- **Aplicación:** disponibilidad, conflictos, consultas y códigos HTTP acordes al resultado.
-- **Reto avanzado:** restricciones de negocio más complejas, consultas paginadas y coordinación sin asumir transacciones avanzadas no impartidas.
+- **Base:** cancelar y consultar listados.
+- **Aplicación:** comprobar disponibilidad y conflictos con coordinación de escrituras preparada.
+- **Reto avanzado:** combinar reglas de agenda y filtros, y recorrer resultados por páginas.
 
 ### Prácticas de repaso
 
@@ -398,18 +391,24 @@ Cinco proyectos opcionales **en preparación**.
 
 ### Ampliación
 
-- Documentación OpenAPI y Swagger UI.
 - Escrituras agrupadas y transacciones Firestore.
 - Firebase Authentication.
 - Firestore en tiempo real y listeners.
-- Seguridad de API: tokens, autenticación, autorización y protección de endpoints.
 
 ---
 
 ## Bases de datos NoSQL con MongoDB
 
 **Dedicación orientativa:** 7 horas.  
-**Propósito:** persistir objetos simples y estructuras documentales en MongoDB mediante Spring Data, modelar relaciones y resolver consultas, errores y reglas de negocio.
+**Referencia de programación:** RA4. La práctica ordinaria cubre atomicidad en un documento. La cobertura curricular de transacciones multidocumento se revisará con el docente.
+
+**Propósito:** diseñar, implementar y probar con Postman una API REST Spring Boot respaldada por MongoDB y comprobar los documentos en Compass.
+
+### Bloque inicial. HTTP, REST y Postman
+
+- Petición y respuesta, recursos, métodos GET, POST, PUT, PATCH y DELETE, ruta, parámetros, cabeceras, cuerpo JSON, estados e idempotencia.
+- Postman Desktop o Desktop Agent, colección, baseUrl y ejecución por carpetas. Primer éxito y error desde el inicial.
+- Controladores, DTO y validación de entrada, ResponseEntity y errores estructurados con RestControllerAdvice. Contratos y separación de responsabilidades.
 
 ### Bloque 1. Modelo de datos MongoDB
 
@@ -433,17 +432,17 @@ Cinco proyectos opcionales **en preparación**.
 - **Consultas personalizadas:** derivadas, `@Query`, filtros y operadores básicos.
 - **Ordenación, paginación e índices:** uso introductorio y comprobable.
 - **Atomicidad:** actualizaciones seguras sobre un documento y límites de consistencia.
-- **Pruebas de persistencia:** comprobación de CRUD, consultas, validaciones, errores y resultados, combinando UI y pruebas de servicio/repositorio que aporten valor.
+- **Pruebas de persistencia:** comprobación de CRUD, consultas, validaciones, errores y resultados, mediante Postman, Compass y pruebas de servicio/repositorio que aporten valor.
 
 ### Proyecto guiado incremental — Gestión de equipos y jugadores
 
-**Interfaz web preparada.** Persistir jugadores, equipos y estadísticas con documentos simples y embebidos; introducir referencias cuando el modelo lo justifique. Construir entidades, repositorios, servicios y consultas, implementar reglas sobre plantillas y estadísticas, probar operaciones y errores. Reaprovechar la arquitectura Spring aprendida y concentrarse en lo nuevo de MongoDB.
+La API inicial ofrece una petición funcional y una de error. Completar una creación validada, una búsqueda filtrada y una operación sobre jugadores embebidos o estadísticas. Verificar por carpetas de Postman y observar los cambios en Compass. La interfaz web preparada sirve como demostración secundaria.
 
 ### Práctica final — Gestión de competición
 
-- **Base:** nuevas consultas y actualizaciones documentales.
-- **Aplicación:** cálculos sobre jugadores/equipos, restricciones y operaciones seguras.
-- **Reto avanzado:** estadísticas y reglas combinadas que exijan programar, sin depender del Aggregation Pipeline de Ampliación.
+- **Base:** buscar jugadores y actualizar disponibilidad.
+- **Aplicación:** registrar jornadas y rechazar duplicados sin volver a sumar.
+- **Reto avanzado:** clasificación y racha, desempates y equipos sin jornadas.
 
 ### Prácticas de repaso
 
@@ -453,6 +452,7 @@ Cinco proyectos opcionales **en preparación**.
 
 - Aggregation Pipeline: `$match`, `$group`, `$project`, `$sort`, `$lookup` y cálculos.
 - Optimización de consultas: `explain`, índices compuestos y análisis de rendimiento.
+- OpenAPI, Swagger UI, seguridad de una API expuesta y transacciones multidocumento.
 
 ---
 
@@ -518,7 +518,7 @@ Se considera listo para revisión docente cuando existe:
 6. Una sección **«Prácticas de repaso»** y cinco fichas «En preparación» sin proyectos simulados.
 7. Sección **«Ampliación»** con las páginas previstas, cuando procedan, distinguidas del itinerario ordinario.
 8. Descargas, instrucciones de importación/Run, datos de ejemplo y comprobaciones manuales o automatizadas.
-9. Cuando el tema sea REST, colección Postman preparada y validada; en Firestore, obligatoria desde la primera entrega.
+9. Cuando el tema sea REST, colección Postman preparada y validada; en MongoDB, obligatoria desde el primer contacto.
 10. Navegación web y PDF, enlaces, responsive, modo oscuro, interfaz y accesibilidad revisados; incidencias y capturas pendientes registradas.
 
 **No forman parte de esta entrega inicial:** las seis tareas evaluables anuales de Moodle, los treinta proyectos completos de repaso ni sus soluciones. Solo sus espacios públicos de repaso estarán creados.
