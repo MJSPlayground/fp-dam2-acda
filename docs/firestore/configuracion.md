@@ -2,7 +2,7 @@
 
 !!! important "Antes de entrar en Firebase Console"
 
-    Para esta actividad la cuenta del centro no sirve para darte de alta. Usa un Gmail personal y crea uno para el tema si hace falta. Utiliza únicamente datos ficticios en un proyecto propio y exclusivo de prácticas.
+    Para esta actividad la cuenta del centro no sirve para darte de alta. Usa un Gmail personal y crea uno para el tema si hace falta. Crea tu proyecto exclusivo de prácticas y genera tu propio fichero de conexión antes de arrancar Java. Utiliza solamente datos ficticios. Si el proyecto restringe la creación de claves, configura ADC local con tu cuenta.
 
 ## Crear la base de prácticas
 
@@ -39,11 +39,17 @@ Firestore db = FirestoreClient.getFirestore(app);
 
 El proyecto Maven también comprueba una lectura al arrancar: si el ID, la identidad o la conexión son incorrectos, IntelliJ muestra el diagnóstico antes de abrir la aplicación. Cada repositorio utiliza el cliente que recibe por constructor. [Admin SDK para Java](https://firebase.google.com/docs/admin/setup).
 
-Puedes configurar las credenciales de una de estas dos formas.
+Genera primero la clave JSON de tu propia cuenta de servicio. Si tu proyecto restringe la creación de claves, sigue la alternativa con ADC local.
+
+### Cuenta de servicio con archivo de clave externo
+
+Si el proyecto permite crear claves, usa una cuenta de servicio dedicada y asígnale **Cloud Datastore User** en el proyecto de prácticas. Los índices los crea la persona que administra el proyecto, con **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`) o un rol que incluya esos permisos. La aplicación puede consultar un índice sin administrarlo.
+
+En Google Cloud Console, selecciona el proyecto y abre **IAM y administración → Cuentas de servicio**. Selecciona la cuenta, abre **Claves → Añadir clave → Crear clave nueva → JSON**. La identidad que crea la clave necesita `iam.serviceAccountKeys.create`, incluido en **Service Account Key Admin**, asignable sobre la cuenta de servicio. Si la política bloquea la creación, sigue el recorrido de ADC local. [Guía de creación de claves](https://docs.cloud.google.com/iam/docs/keys-create-delete).
 
 ### ADC local con tu usuario, sin descargar una clave
 
-Utiliza esta opción si la creación de claves está restringida o si deseas trabajar sin una clave de cuenta de servicio. Instala la [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install) y ejecuta estos comandos desde el equipo donde usas IntelliJ. Sustituye `ID_DEL_PROYECTO` y elige en el navegador la cuenta que tiene acceso a tu proyecto.
+Utiliza esta opción si la creación de claves está restringida. Instala la [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install) y ejecuta estos comandos desde el equipo donde usas IntelliJ. Sustituye `ID_DEL_PROYECTO` y elige en el navegador la cuenta que tiene acceso a tu proyecto.
 
 ```shell
 gcloud config set project ID_DEL_PROYECTO
@@ -54,12 +60,6 @@ gcloud auth application-default set-quota-project ID_DEL_PROYECTO
 El acceso con ADC local necesita permiso para leer y escribir documentos en el proyecto. El rol predefinido **Cloud Datastore User** (`roles/datastore.user`) basta para el CRUD y las consultas. Para asignar y usar el proyecto de cuota se requiere también `serviceusage.services.use`, incluido en **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`). Si falta alguna autorización, revisa **IAM** del proyecto con quien lo administra y comprueba que la API de Firestore esté habilitada.
 
 El inicio de sesión crea un archivo privado en el perfil local, fuera del proyecto Maven. Deja `GOOGLE_APPLICATION_CREDENTIALS` sin definir en la configuración Run **y en su entorno heredado**, para que ADC encuentre ese archivo. Configura `GOOGLE_CLOUD_PROJECT` de todas formas: este valor identifica la base que Java abrirá, mientras el proyecto de cuota identifica dónde se contabiliza el uso. Consulta las guías de [ADC local](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment) y [proyecto de cuota](https://docs.cloud.google.com/docs/quotas/set-quota-project).
-
-### Cuenta de servicio con archivo de clave externo
-
-Si el proyecto permite crear claves, usa una cuenta de servicio dedicada y asígnale **Cloud Datastore User** en el proyecto de prácticas. Los índices los crea la persona que administra el proyecto, con **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`) o un rol que incluya esos permisos. La aplicación puede consultar un índice sin administrarlo.
-
-En Google Cloud Console, selecciona el proyecto y abre **IAM y administración → Cuentas de servicio**. Selecciona la cuenta, abre **Claves → Añadir clave → Crear clave nueva → JSON**. La identidad que crea la clave necesita `iam.serviceAccountKeys.create`, incluido en **Service Account Key Admin**, asignable sobre la cuenta de servicio. Si la política bloquea la creación, sigue el recorrido de ADC local. [Guía de creación de claves](https://docs.cloud.google.com/iam/docs/keys-create-delete).
 
 !!! warning "El archivo de conexión es privado"
 
