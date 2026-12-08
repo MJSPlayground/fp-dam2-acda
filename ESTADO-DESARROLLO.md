@@ -284,3 +284,36 @@ Encargo retomado desde el árbol interrumpido, conservando sus modificaciones. L
 - Procesos y contenedores propios de ensayo cerrados; servicios ajenos conservados. Cierre de documentación interna con `[skip ci]`, sin modificar el sitio validado.
 
 **Preparado para revisión humana.** Pendientes: ejecución manual dentro de IntelliJ/Workbench/Compass/Postman, capturas de aula, contraste pedagógico y de ritmo con alumnado. Firestore cloud real no se ha utilizado y sigue pendiente de credenciales y autorización específica. No quedan incidencias técnicas bloqueantes conocidas dentro del alcance verificado.
+
+## Revisión conjunta de Firestore y MongoDB — 2026-12-08
+
+La implementación está en `revision/firestore-mongodb`, commit `96cfee7`. El índice se actualizó primero en `49256fe`; se comprobó que ese commit ya figura en `origin/main` antes del visto bueno. La implementación de ambos temas permanece local. El flujo de publicación y la comprobación real de GitHub Pages quedan para después de la aprobación docente.
+
+### Abrir la vista previa
+
+Desde la raíz, tras instalar `requirements.txt` y el Chromium de Playwright en el entorno Python:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python scripts/export_pdfs.py
+python scripts/package_projects.py
+python scripts/check_site_ui.py --serve 8765
+```
+
+La ruta local es `http://127.0.0.1:8765/fp-dam2-acda/`. Usar esta URL para comprobar el prefijo, las descargas y el redireccionamiento de la dirección antigua.
+
+### Verificaciones ejecutadas
+
+- **Firestore.** JDK 25 y Maven Wrapper en las cuatro variantes y en los cuatro ZIP extraídos. Arranque desde los JAR extraídos con diagnóstico ante la ausencia de proyecto. Se comprobó una ruta de credenciales inválida sin que la ruta apareciera en el error. Fases unitarias de conversión y servicio del guiado. Chromium mostró las cuatro interfaces y comprobó los filtros, estados vacíos, datos del formulario, errores y controles de la final con respuestas de prueba, en móvil y escritorio y con ambos esquemas de color.
+- **MongoDB.** Arranque con `config.MongoLocal` en un proyecto Compose aislado. Motor real 8.0.34 de la imagen fijada. En las soluciones, 16 pruebas del guiado y 23 de la final sin fallos ni omisiones. Los cuatro ZIP extraídos arrancaron y sus colecciones pasaron en Newman con 6, 64, 64 y 124 aserciones respectivamente. Los dos iniciales ejecutaron los grupos disponibles. Inspección directa de BSON con otro servidor real de pruebas tras registrar y repetir una jornada: el conflicto 409 mantuvo el documento completo, incluida la versión y los contadores. Las dos soluciones se recorrieron también en Chromium. Se comprobó el diagnóstico ante MongoDB inaccesible y se ejecutaron cinco ejemplos de Ampliación.
+- **Sitio y descargas.** Zensical, 66 páginas con la redirección incluida, 508 entradas de búsqueda, controles de navegación, enlaces, responsive y lenguaje público. Se comprobaron los ocho ZIP, sus README y los contenidos antes y después del empaquetado. El PDF de Firestore tiene 23 páginas, el de MongoDB 33 y el global 177. Se renderizaron ambos temas y se revisaron muestras del global. El control de publicación se ejecutó contra la vista previa: portada, 20 páginas temáticas de navegación, ocho ZIP y tres PDF.
+- **Incidencia corregida.** La primera ejecución de Newman desde un ZIP detectó un ID anterior que interfería entre carpetas. Se regeneraron los archivos tras separar el ID de limpieza; el recorrido completo pasó en ambas soluciones.
+
+### Pendientes para la revisión docente
+
+- Cloud Firestore real requiere autorización y acceso a un proyecto exclusivo de pruebas. Quedan pendientes la conexión efectiva desde IntelliJ, IAM y reglas de cliente, CRUD y persistencia tras reinicio, índices desplegados, consultas, paginación y conflictos bajo concurrencia. El procedimiento está en [la guía de revisión manual](GUIA-REVISION-MANUAL.md#repetir-las-pruebas-cloud).
+- Revisar XML en los CE del RA5. El recorrido Firestore trabaja el modelo documental y mapas y listas. En RA4, MongoDB cubre atomicidad en un documento y presenta transacciones multidocumento en Ampliación. Confirmar con la programación qué evidencia adicional requiere cada caso.
+- Se conserva la referencia de 7 horas por tema. La duración real del itinerario básico y la ejecución manual con las herramientas del aula quedan para la revisión docente.
+- Tras el visto bueno, integrar la rama de revisión, publicar a través de `main`, comprobar Actions y ejecutar `python scripts/check_published_site.py --topic firestore --topic mongodb` contra GitHub Pages.
+
+Para sincronizar el contexto del proyecto ChatGPT, copiar los objetivos, bloques, guiado, final y Ampliación de los dos temas desde `CONTENIDOS_ACDA.md`, más las reglas transversales de interfaces, verificación y entrega que sitúan Postman en MongoDB y la comprobación cloud explícita en Firestore.
