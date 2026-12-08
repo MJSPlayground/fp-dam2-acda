@@ -1,67 +1,60 @@
-# Equipos y jugadores — final-inicial
+# Gestión de competición · Proyecto inicial
 
-## Ejecutar con IntelliJ
+## Arrancar en IntelliJ
 
-Abre esta carpeta como proyecto Maven, espera la sincronización y selecciona JDK25. Con Docker Desktop activo, ejecuta `config.MongoLocal.main` para iniciar MongoDB con Compose; configura como Working directory esta carpeta (contiene compose.yaml). Si ya tienes la instancia MongoDB local de este proyecto en27018, reutilízala. No arranques otra variante de Compose a la vez.
+1. Extrae el ZIP. Abre la carpeta que contiene `pom.xml` como proyecto Maven y selecciona JDK 25.
+2. Enciende Docker Desktop. Ejecuta `config.MongoLocal.main` con esa misma carpeta en **Working directory**. La clase llama a Docker Compose, que inicia MongoDB Community 8.0.34 en `127.0.0.1:27018` y guarda los datos en un volumen. Reutiliza el MongoDB de la práctica si ya está disponible en ese puerto.
+3. Ejecuta `es.mjsplayground.acda.mongodb.liga.LigaApplication.main`. Comprueba en la consola que Spring ha arrancado. Abre Postman para trabajar con la API local en `http://127.0.0.1:8080`. Esa dirección también abre la demostración web preparada.
 
-Luego ejecuta `LigaApplication.main` en `es.mjsplayground.acda.mongodb.liga`. Abre http://127.0.0.1:8080. No hay que editar HTML/CSS/JavaScript. Los datos persisten en el volumen Docker liga-data: parar Spring no los borra. No elimines volúmenes para repetir un ejercicio; crea equipos nuevos y elimina solo los de prueba desde la aplicación.
+Si falla el servidor de MongoDB, comprueba que Docker está activo, que el arranque de Compose ha terminado y que el puerto de conexión es el correcto. Si el puerto 8080 está ocupado, para la otra aplicación o define `PORT` en la configuración Run de IntelliJ y cambia `baseUrl` en Postman. `MONGODB_URI` permite indicar otro MongoDB local. Mantén `acda_liga` para el guiado y `acda_liga_final` para la competición, en bases separadas. Ambos servidores de esta práctica escuchan en loopback y usan datos ficticios.
 
-Configuración: MONGODB_URI cambia la conexión; default mongodb://127.0.0.1:27018/acda_liga_final con timeout selección/conexión3s. PORT cambia puerto HTTP. Compose fija MongoDB Community8.0.34 por digest oficial y publica solo127.0.0.1:27018. El servidor HTTP también escucha loopback. Este entorno de desarrollo local carece de autenticación: no exponer fuera del equipo.
+## Empezar con Postman
 
-## Modelo documental
+1. Abre Postman Desktop o ejecuta Postman Desktop Agent y selecciónalo en la aplicación web. [Elegir el agente de Postman](https://learning.postman.com/docs/getting-started/basics/about-postman-agent/)
+2. Usa **Import** y selecciona `postman/liga.postman_collection.json`. En las variables de la colección, `baseUrl` tiene el valor `http://127.0.0.1:8080`. Conserva la dirección sin `/api` ni barra final. La colección añade `/api` en cada ruta.
+3. Abre **00 Primer contacto** y pulsa **Send** en **Consultar el catálogo de sedes**. Comprueba el 200 y un array con `CENTRO` y `NORTE`. Después envía **Probar una página negativa** y comprueba el 400 y el objeto de error.
+4. Abre el **Runner** y selecciona una carpeta. Revisa las aserciones de estado y contenido. Las carpetas de escritura crean sus propios equipos con nombres nuevos, guardan los IDs devueltos en las variables de colección y eliminan únicamente esos equipos al final. [Ejecutar peticiones con Collection Runner](https://learning.postman.com/docs/tests-and-scripts/running-collections/intro-to-collection-runs/configure-collection-run/)
 
-Cada Equipo es un documento con ObjectId, nombre único1–60, categoria JUNIOR/SENIOR, sedeId, jugadores embebidos y version. Cada Jugador embebido tiene UUID, nombre1–60, dorsal1–99 único en su equipo, posición PORTERO/DEFENSA/MEDIO/DELANTERO, disponible y subdocumento Estadisticas(partidos,goles,asistencias). Plantilla máxima20. Los jugadores no tienen colección independiente: el equipo es el agregado que limita tamaño y conserva sus invariantes.
+Al abrir el ZIP ya puedes ejecutar las carpetas 00–04. El guiado está resuelto. Las operaciones de 05–07 devuelven 501 mientras estén pendientes.
 
-Sede es una colección sencilla, con referencias por id: CENTRO=Pabellón Centro/Bilbao y NORTE=Campo Norte/Bilbao. La infraestructura prepara estas sedes al arrancar; no las recrea ni sobrescribe en cada petición. No hay @DBRef ni JOIN automático. Las sedes se consultan como catálogo preparado, no se editan desde este proyecto.
+## Confirmar la persistencia en Compass
 
-## API e interacción
+Conéctate a `mongodb://127.0.0.1:27018` y abre la base `acda_liga_final`. La colección `sedes` contiene los dos documentos del catálogo. La colección `equipos` aparece al guardar el primer equipo. Para observar los cambios, envía manualmente y en orden las peticiones de una carpeta y reserva la eliminación para el final. Busca el equipo por el nombre devuelto, refresca la vista y abre `jugadores` y `estadisticas` dentro del documento. Los cambios siguen guardados al reiniciar Spring. Si interrumpes el Runner antes de la limpieza, conserva los IDs devueltos y elimina solo los equipos que hayas creado.
 
-GET /api/sedes. GET/POST /api/equipos. GET/PUT/DELETE /api/equipos/{id}. POST /api/equipos/{id}/jugadores; PUT/DELETE /api/equipos/{id}/jugadores/{jugadorId}; PATCH /api/equipos/{id}/jugadores/{jugadorId}/estadisticas con {goles,asistencias}0–20: suma un partido y esos incrementos.
+## Guiado y contrato
 
-POST equipo responde201+Location; cambios de plantilla/estadísticas responden200 con el agregado actualizado; DELETE equipo204. GET equipos usa categoria/posicion opcionales y pagina0..10000, tamanio1..20. Respuesta {elementos,totalElementos,totalPaginas,pagina}, orden estable nombre,id. Consulta derivada por categoría y @Query sobre posición embebida. Se incluyen índices nombre único, categoría/nombre y posición/nombre.
+| Carpeta | Qué comprobar | Qué observar |
+| --- | --- | --- |
+| 00 Primer contacto | Catálogo 200, página inválida 400 y listado 200 | `sedes` con `CENTRO` y `NORTE` |
+| 01 Equipos | `POST /api/equipos` devuelve 201 y `Location`. `PUT` conserva el ID. Nombre repetido 409. Borrado 204 y lectura posterior 404 | `_id`, nombre, categoría, `sedeId` y plantilla |
+| 02 Consultas | `GET /api/equipos?categoria=SENIOR&pagina=0&tamanio=2` devuelve como máximo dos resultados del filtro. Categoría desconocida 400 | Campos de categoría de los documentos devueltos |
+| 03 Jugadores | Alta 201 con `Location`, lectura individual 200, dorsal repetido 409. Combina filtros de equipos por categoría y posición | Jugador dentro de `jugadores`, con UUID y estadísticas iniciales |
+| 04 Estadísticas | `PATCH /api/equipos/{id}/jugadores/{jugadorId}/estadisticas` suma un partido y los incrementos de `goles` y `asistencias`. Un valor negativo o ausente produce 400 | Los contadores dentro del jugador cambian juntos |
 
-Nuevo/Editar abren formularios, Guardar los cierra y actualiza datos; Cancelar conserva el estado anterior. Eliminar pide confirmación con Cancelar seguro. Ver plantilla abre jugadores del equipo. Los mensajes se muestran sin insertar HTML de entrada; teclado y tema claro/oscuro preparados. Si una actualización concurrente produce409, actualiza la lista y vuelve a intentar con los datos vigentes.
+El listado de equipos responde con `elementos`, `totalElementos`, `totalPaginas` y `pagina`. Admite `categoria` (JUNIOR o SENIOR), `posicion` (PORTERO, DEFENSA, MEDIO o DELANTERO), `pagina` (0 a 10 000) y `tamanio` (1 a 20). Ordena por nombre e ID. El nombre de equipo es único. En cada equipo hay como máximo 20 jugadores y dorsales únicos entre 1 y 99. `sedeId` guarda el identificador de un documento de `sedes`.
 
-Errores estructurados {estado,mensaje,ruta,instante}:400 entrada inválida (incluidos enteros fraccionarios),404 ausencia,409 nombre/dorsal/capacidad/conflicto de versión,500 fallo técnico con detalle solo en log,501 etapas pendientes. No se ocultan fallos de persistencia ni se sustituye MongoDB por un mapa.
+Para crear o editar un equipo envía `nombre`, `categoria` y `sedeId`. Para crear o editar un jugador envía `nombre`, `dorsal` y `posicion`. Los cambios de jugador devuelven el equipo completo. Las creaciones incluyen `Location`, que puedes consultar con GET. El error JSON tiene `estado`, `mensaje`, `ruta` e `instante`. Un 400 indica datos inválidos, un 404 indica ausencia, un 409 señala un conflicto y un 500 remite al log del servidor.
 
-## Atomicidad y límites
-
-@Version hace que save de una instantánea antigua falle: no sobrescribe otra modificación. Las reglas de plantilla viven en servicio y el guardado con versión cambia un único documento. El cliente puede volver a intentarlo después de actualizar; no se oculta el conflicto con reintentos ciegos.
-
-EstadisticasRepository.sumar usa MongoTemplate.findAndModify, predicados sobre jugador/límites y $inc; incrementa también version para invalidar instantáneas previas. Un jugador admite hasta10000 partidos y100000 goles/asistencias acumulados. Consultar y después guardar sin CAS perdería incrementos; la solución lo prueba con operaciones concurrentes y copia antigua.
-
-No hay transacciones multidocumento. Este modelado tiene documentos acotados; no extrapolar la plantilla embebida a colecciones sin límite. La referencia de sede no implica cascadas.
-
-## Postman y pruebas
-
-Importa postman/liga.postman_collection.json y ejecuta carpetas en orden. baseUrl es la única variable de conexión; IDs se capturan automáticamente. El Runner crea dos equipos y los elimina al terminar. Los TODO del inicial deben completarse antes de esperar que pasen esos escenarios. No ejecutar sobre datos de producción.
-
-Comprobaciones opcionales desde esta carpeta: `.\mvnw.cmd clean test` sin Mongo; `.\mvnw.cmd -Dqa.mongo=true test` con Mongo real local; `.\mvnw.cmd package` genera JAR. Los tests de integración usan una base nueva acda_qa_UUID y eliminan solo esa base al terminar, comprobando nombre para evitar otra ubicación. MONGODB_URI permite cambiar host, pero la base de tests se sobreescribe deliberadamente. Las pruebas unitarias sí aíslan dependencias para errores; la aplicación real usa Spring Data MongoDB.
-
-Versiones: Java25, Spring Boot3.5.7, Spring Data/driver gestionados por ese BOM, MongoDB Community8.0.34 por digest de Compose. Logging SLF4J/Log4j2. Fuentes: https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-community-with-docker/ ; https://docs.spring.io/spring-data/mongodb/reference/ ; https://docs.spring.io/spring-data/mongodb/reference/mongodb/template-crud-operations.html .
-
-## Alcance de esta variante
-
-Parte del guiado resuelto, con jornadas/modelos/DTO y frontend nuevos preparados. TODO generales en filtrarJugadores, disponibilidad, registrarJornada, clasificacion y racha. Las operaciones del guiado siguen funcionando. Consulta enunciado para restricciones de historial y razonamiento de clasificación; no añadas Aggregation como requisito.
+El controlador recibe la petición y la entrega al servicio. Las reglas de plantilla viven en `LigaService`. El repositorio persiste los documentos. `@Version` impide que una copia antigua sobrescriba cambios de otro guardado. La ayuda preparada `EstadisticasRepository.sumar` incrementa los contadores y la versión en un único documento.
 
 ## Competición
 
-El agregado añade jornadas embebidas (máximo30): id estable1–60 alfanumérico/guion/guionbajo, fecha ISO, rival1–60, golesFavor/Contra0–100 y hasta20 aportaciones sin repetir jugador. Una aportación tiene jugadorId,goles,asistencias0–100; cada participante disponible suma un partido, incluso con0goles. La suma de goles debe coincidir con el marcador y las asistencias no superarlo. Se permite lista vacía cuando golesFavor0: nadie suma participación.
+| Carpeta | Petición y respuesta esperada |
+| --- | --- |
+| 05 Base | `GET /api/equipos/{id}/jugadores?minGoles=0&disponibles=false` devuelve un array de jugadores en 200. `PATCH /api/equipos/{id}/jugadores/{jugadorId}/disponibilidad` recibe `{"disponible":false}` y devuelve el equipo en 200. |
+| 06 Aplicación | `POST /api/equipos/{id}/jornadas` devuelve el equipo actualizado en 201 y `Location` permite leer esa jornada en 200. El mismo ID devuelve 409. Comprueba que jornada, versión y estadísticas siguen iguales tras el conflicto. |
+| 07 Reto avanzado | `GET /api/clasificacion` devuelve un array de filas en 200. `GET /api/equipos/{id}/racha` devuelve `{"resultados":["V","E","D"]}` en 200. Un equipo sin jornadas tiene cero puntos y racha vacía. |
 
-PATCH .../jugadores/{jugadorId}/disponibilidad {disponible:boolean}. GET .../jugadores?minGoles=0&disponibles=true/false (omitido=todos). POST /api/equipos/{id}/jornadas guarda marcador y estadísticas de participantes juntos, con @Version sobre un solo equipo. Repetir id produce409 sin duplicar estadísticas. No se edita ni elimina una jornada en este alcance. Un jugador con historial de jornadas no se elimina (409).
+Cada jornada pertenece a un equipo. Su cuerpo contiene `id`, `fecha` ISO, `rival`, `golesFavor`, `golesContra` y `aportaciones`, una lista de objetos con `jugadorId`, `goles` y `asistencias`. Solo participan jugadores disponibles del equipo. Los goles aportados coinciden con el marcador y las asistencias no lo superan. El ID debe ser único dentro del equipo. Retirar a un jugador con historial devuelve 409. En Compass, compara `jornadas`, `jugadores.estadisticas` y `version` antes y después de repetir el ID.
 
-GET /api/clasificacion calcula en Java, sin Aggregation:3puntos victoria,1empate,0derrota; desempata por diferencia, goles a favor, nombre,id. Incluye todos los equipos incluso sin jornadas, sin separar categorías. Devuelve equipoId,nombre,jugados,puntos,golesFavor,golesContra,diferencia. GET /api/equipos/{id}/racha devuelve {resultados:[V,E,D]}, últimas5 por fecha/id, orden cronológico con la más reciente al final.
+La clasificación incluye todos los equipos. Suma tres puntos por victoria y uno por empate. Desempata por diferencia de goles, goles a favor, nombre e ID. Cada fila contiene `equipoId`, `nombre`, `jugados`, `puntos`, `golesFavor`, `golesContra` y `diferencia`. La racha muestra hasta cinco resultados en orden cronológico, con el ID como segundo criterio cuando coinciden las fechas.
 
-Cada jornada describe la participación de UN equipo frente a un rival textual. No actualiza simultáneamente al rival ni modela una competición federada bilateral: así el alumnado puede garantizar atomicidad sin transacciones multidocumento. El frontend de jornada prepara IDs y permite introducir los datos JSON de aportaciones; no hay que programar vistas.
+Completa los filtros y la disponibilidad en `LigaService`. Continúa con el registro de jornada, la clasificación y la racha en `CompeticionService`. Los controladores y los contratos de ambos servicios están preparados.
 
-Al abrir datos antiguos del guiado, jornadas ausente se interpreta como lista vacía; al editar equipo/jugador se conservan todas las jornadas. Las variantes usan bases distintas por defecto: guiado acda_liga y final acda_liga_final, en el mismo servidor. Así guardar con el modelo guiado no puede borrar jornadas desconocidas. No anules esta separación al configurar MONGODB_URI.
+## Pruebas opcionales
 
-## Comprobaciones optativas por nivel
+Ejecuta `.\mvnw.cmd clean test` en Windows para probar el proyecto desde el directorio extraído. Las comprobaciones que usan MongoDB quedan omitidas hasta que activas su perfil de prueba. Puedes lanzarlas en IntelliJ añadiendo la propiedad como opción de la JVM o desde el terminal PowerShell.
 
-En IntelliJ ejecuta los tests del paquete es.mjsplayground.acda.mongodb.liga y añade VM options `-Daprendizaje.nivel=base`; utiliza después aplicacion o reto según el nivel alcanzado. El valor todos activa el conjunto. Sin opción las nuevas pruebas se omiten y no impiden trabajar en un nivel anterior.
+- `.\mvnw.cmd "-Daprendizaje.nivel=base" test`. Usa después `aplicacion`, `reto` o `todos`.
 
-NivelesAprendizajeTest prepara una base acda_qa_niveles_UUID propia. Base comprueba filtros y disponibilidad sin perder cifras. Aplicacion comprueba rechazo sin cambios, duplicado histórico y dos registros simultáneos que suman una sola vez. Reto carga jornadas como fixture para probar clasificación/racha sin necesitar el registro terminado. CalculosAprendizajeTest comprueba además todos los desempates y últimos cinco resultados con lecturas simuladas; no elimina índices ni guarda nombres duplicados.
-
-Los datos de prueba y los hilos están preparados. Los algoritmos de consulta, jornada y clasificación son trabajo del alumno; no se utiliza Aggregation Pipeline para resolverlos. Las fixtures no alteran acda_liga_final. La clase de integración valida el nombre de su base antes de limpiarla.
-
-Alternativa técnica opcional: `.\mvnw.cmd -Daprendizaje.nivel=base test`; todos los niveles con Mongo real: `.\mvnw.cmd -Daprendizaje.nivel=todos test`. El contraste de copia antigua e incrementos está también disponible en las pruebas de integración del proyecto guiado.
+Las pruebas con MongoDB crean una base temporal propia. Conservan los datos de las bases de prácticas. Mantén MongoDB en ejecución durante estas pruebas.

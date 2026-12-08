@@ -4,14 +4,20 @@ import com.google.cloud.firestore.*;
 import es.mjsplayground.acda.firestore.reservas.model.entity.Reserva;
 import java.util.*;
 import java.util.concurrent.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class FirestoreReservaRepository {
   private final CollectionReference reservas;
 
+  @Autowired
   public FirestoreReservaRepository(Firestore db) {
-    reservas = db.collection("reservas");
+    this(db.collection("reservas"));
+  }
+
+  public FirestoreReservaRepository(CollectionReference reservas) {
+    this.reservas = reservas;
   }
 
   public Reserva crear(Reserva r) {
@@ -26,12 +32,31 @@ public class FirestoreReservaRepository {
   }
 
   public List<Reserva> listar(String espacio, String fecha, Integer minimo) {
-    Query q = reservas;
-    if (espacio != null && !espacio.isBlank()) q = q.whereEqualTo("espacio", espacio);
-    if (fecha != null && !fecha.isBlank()) q = q.whereEqualTo("fecha", fecha);
-    if (minimo != null) q = q.whereGreaterThanOrEqualTo("asistentes", minimo).orderBy("asistentes");
-    q = q.orderBy(FieldPath.documentId());
-    return esperar(q.get()).getDocuments().stream().map(this::mapear).toList();
+    Query consulta = reservas;
+    // Cada filtro crea una Query nueva; la reasignación conserva lo añadido.
+    if (espacio != null && !espacio.isBlank()) {
+      consulta = consulta.whereEqualTo("espacio", espacio);
+    }
+    if (fecha != null && !fecha.isBlank()) {
+      consulta = consulta.whereEqualTo("fecha", fecha);
+    }
+    if (minimo != null) {
+      // Firestore filtra y ordena por el campo del rango. Las combinaciones usan índices.
+      consulta = consulta.whereGreaterThanOrEqualTo("asistentes", minimo).orderBy("asistentes");
+    }
+    consulta = consulta.orderBy(FieldPath.documentId());
+
+    // get() envía la consulta compuesta. Java espera antes de transformar los documentos.
+    List<QueryDocumentSnapshot> documentos = esperar(consulta.get()).getDocuments();
+    return mapearDocumentos(documentos);
+  }
+
+  private List<Reserva> mapearDocumentos(List<QueryDocumentSnapshot> documentos) {
+    List<Reserva> resultado = new ArrayList<>();
+    for (QueryDocumentSnapshot documento : documentos) {
+      resultado.add(mapear(documento));
+    }
+    return resultado;
   }
 
   public Reserva actualizar(String id, Reserva r) {
@@ -96,23 +121,12 @@ public class FirestoreReservaRepository {
   }
 
   public Reserva conId(Reserva r, String id) {
-    return new Reserva(
-        id,
-        r.espacio(),
-        r.fecha(),
-        r.inicio(),
-        r.fin(),
-        r.responsable(),
-        r.asistentes(),
-        r.equipo(),
-        r.detalles(),
-        r.estado(),
-        r.motivoCancelacion());
+    return r.conId(id);
   }
 
   protected <T> T esperar(com.google.api.core.ApiFuture<T> future) {
     try {
-      return future.get(8, TimeUnit.SECONDS);
+      return future.get(20, TimeUnit.SECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new PersistenciaException("Consulta interrumpida", e);

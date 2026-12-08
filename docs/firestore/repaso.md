@@ -22,4 +22,4 @@ Para consolidar el tema, vuelve a los pasos del proyecto guiado, cambia sus dato
 
 **En preparación**
 
-Puedes repasar mientras tanto [el modelo documental](documentos.md), [las consultas](consultas.md) y [las respuestas REST](rest.md).
+Puedes repasar mientras tanto [el modelo documental](documentos.md), [las consultas](consultas.md) y [las reglas de reserva](persistencia.md).

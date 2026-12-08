@@ -99,7 +99,11 @@ public class LigaService {
       throw new LigaException(400, "Jugador: nombre1–60, dorsal1–99 y posición válida");
   }
 
-  protected Jugador jugador(Equipo e, String id) {
+  public Jugador obtenerJugador(String equipoId, String jugadorId) {
+    return jugador(obtener(equipoId), jugadorId);
+  }
+
+  Jugador jugador(Equipo e, String id) {
     return e.jugadores().stream()
         .filter(j -> j.id().equals(id))
         .findFirst()

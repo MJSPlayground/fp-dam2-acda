@@ -3,6 +3,7 @@ package es.mjsplayground.acda.firestore.reservas.api;
 import es.mjsplayground.acda.firestore.reservas.model.entity.*;
 import es.mjsplayground.acda.firestore.reservas.model.service.ReservaService;
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,22 +37,18 @@ public class ReservaController {
 
   @PostMapping("/reservas")
   public ResponseEntity<Reserva> crear(@Valid @RequestBody ReservaRequest body) {
-    // TODO 4a: delegar al servicio y construir la respuesta HTTP de esta operación.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 4: implementar endpoint REST y respuesta HTTP coherente");
+    Reserva r = servicio.crear(body);
+    return ResponseEntity.created(URI.create("/api/reservas/" + r.id())).body(r);
   }
 
   @PutMapping("/reservas/{id}")
   public Reserva actualizar(@PathVariable String id, @Valid @RequestBody ReservaRequest body) {
-    // TODO 4b: delegar al servicio y construir la respuesta HTTP de esta operación.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 4: implementar endpoint REST y respuesta HTTP coherente");
+    return servicio.actualizar(id, body);
   }
 
   @DeleteMapping("/reservas/{id}")
   public ResponseEntity<Void> eliminar(@PathVariable String id) {
-    // TODO 4c: delegar al servicio y construir la respuesta HTTP de esta operación.
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: 4: implementar endpoint REST y respuesta HTTP coherente");
+    servicio.eliminar(id);
+    return ResponseEntity.noContent().build();
   }
 }

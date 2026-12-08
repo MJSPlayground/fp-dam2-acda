@@ -4,7 +4,7 @@ El entorno tiene dos procesos: MongoDB conserva documentos y Spring Boot ofrece 
 
 ## Preparación reproducible
 
-El proyecto incluye la configuración del servidor local y un lanzador `config.MongoLocal`. Con Docker Desktop iniciado, ejecuta ese `main` desde IntelliJ para preparar el servicio. Después ejecuta `LigaApplication.main` en otra configuración Run y abre `http://localhost:8080`.
+El proyecto incluye la configuración del servidor local y un lanzador `config.MongoLocal`. Con Docker Desktop iniciado, ejecuta ese `main` desde IntelliJ para preparar el servicio. Después ejecuta `LigaApplication.main` en otra configuración Run y comprueba la conexión con [Postman](rest.md#probar-con-postman) en `http://localhost:8080`.
 
 MongoDB utiliza el puerto publicado **27018** del equipo; su puerto interno habitual es 27017. La URI local comienza por `mongodb://127.0.0.1:27018/` y debe seleccionar la base definida en el README. No copies el puerto 8080 del navegador como puerto de MongoDB.
 
@@ -14,7 +14,7 @@ Al cambiar de starter a solución, detén el backend anterior para liberar el pu
 
 El volumen de Docker guarda los datos del servidor fuera del sistema de archivos efímero del contenedor. Detener MongoDB y volver a arrancarlo no equivale a vaciar la base. El proyecto prepara un catálogo de sedes, pero no debe volver a insertar o sobrescribir todos los equipos cada vez que se inicia Java.
 
-Para comprobar un paso, utiliza las pruebas optativas del guiado: crean su propia base temporal `acda_qa_fases_...` y la limpian. Para repetir desde la web, elimina únicamente los equipos de tu escenario mediante la interfaz. La práctica final utiliza `acda_liga_final`, separada de `acda_liga`. No elimines un volumen para resolver una conexión fallida: es una operación distinta que puede perder trabajo. Cambiar la URI puede seleccionar otra base y mostrar un listado vacío sin que la anterior haya desaparecido.
+Para comprobar un paso, utiliza las pruebas optativas del guiado: crean su propia base temporal `acda_qa_fases_...` y la limpian. Para repetir en Postman, utiliza las peticiones de limpieza de tu carpeta. La práctica final utiliza `acda_liga_final`, separada de `acda_liga`. No elimines un volumen para resolver una conexión fallida: es una operación distinta que puede perder trabajo. Cambiar la URI puede seleccionar otra base y mostrar un listado vacío sin que la anterior haya desaparecido.
 
 ## Dependencias y configuración Spring
 
@@ -44,7 +44,7 @@ Para estudiar consultas, el panel de filtro admite expresiones como `{ "categori
 
 El entorno del tema se limita al equipo local. Una base local sin autenticación no debe publicarse en una red accesible. Para otro entorno habría que configurar usuarios, permisos mínimos, red y transporte seguro, y mantener las credenciales fuera del código y de los ZIP.
 
-La autenticación de MongoDB identifica a la aplicación frente a la base; la [autenticación y autorización de la API](../firestore/ampliacion.md#seguridad-de-la-api) identifica y limita a sus usuarios. No son la misma protección. Tampoco se debe confiar en CORS como permiso de acceso a los datos.
+La autenticación de MongoDB identifica a la aplicación frente a la base; la [autenticación y autorización de la API](ampliacion.md#seguridad-de-la-api) identifica y limita a sus usuarios. No son la misma protección. Tampoco se debe confiar en CORS como permiso de acceso a los datos.
 
 ## Diagnóstico por capas
 

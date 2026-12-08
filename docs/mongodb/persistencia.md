@@ -32,7 +32,7 @@ public interface EquipoRepository extends MongoRepository<Equipo, String> {
 }
 ```
 
-Spring crea la implementación al arrancar dentro de su contexto; no debemos construir la interfaz con `new`. El servicio la recibe por constructor, como las dependencias que utilizamos en el tema de [API REST](../firestore/rest.md).
+Spring crea la implementación al arrancar dentro de su contexto; no debemos construir la interfaz con `new`. El servicio la recibe por constructor, como las dependencias que utilizamos en el tema de [API REST](rest.md).
 
 | Método | Significado |
 | --- | --- |
@@ -58,7 +58,7 @@ Equipo recuperado = repository.findById(id)
 
 `NoEncontradoException` representa aquí una excepción de dominio ilustrativa. El proyecto contiene su tipo propio. Una consulta sin coincidencias produce ausencia; un servidor inaccesible debe producir un error técnico, nunca un equipo vacío.
 
-Si el servidor genera la identidad, el cliente no debe enviarla para decidir qué documento reemplazar durante un alta. El DTO público y la entidad persistida tienen responsabilidades distintas, como vimos en [Firestore](../firestore/rest.md#dto-datos-publicos-y-modelo-persistido).
+Si el servidor genera la identidad, el cliente no debe enviarla para decidir qué documento reemplazar durante un alta. El DTO público y la entidad persistida tienen responsabilidades distintas, como vimos en [HTTP y REST](rest.md#dto-datos-publicos-y-modelo-persistido).
 
 ## Equipos, jugadores y estadísticas
 
@@ -93,7 +93,7 @@ Al ser un catálogo preparado, el alumnado puede concentrarse en el modelo del e
 
 Las reglas no se trasladan a la entidad persistida por el mero hecho de añadir `@Document`. El servicio comprueba nombre, categoría, sede, tamaño de plantilla, dorsales y valores de estadísticas. La entrada HTTP añade comprobaciones de formato; una llamada directa de prueba al servicio no debe saltarse las invariantes.
 
-También hay que distinguir un equipo que no existe de uno al que no se puede añadir otro jugador. El primero produce `404`; un dorsal ocupado o un cambio incompatible con el estado puede producir `409`. Un campo fuera de sus límites se comunica como `400`, conservando el [formato común de errores REST](../firestore/rest.md#estados-de-exito-y-de-error).
+También hay que distinguir un equipo que no existe de uno al que no se puede añadir otro jugador. El primero produce `404`; un dorsal ocupado o un cambio incompatible con el estado puede producir `409`. Un campo fuera de sus límites se comunica como `400`, conservando el [formato común de errores REST](rest.md#estados-de-exito-y-de-error).
 
 ## Errores técnicos y pruebas
 

@@ -1,5 +1,6 @@
 package es.mjsplayground.acda.mongodb.liga.api;
 
+import es.mjsplayground.acda.mongodb.liga.model.service.EtapaPendienteException;
 import es.mjsplayground.acda.mongodb.liga.model.service.LigaException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -37,8 +38,8 @@ public class ApiErrors {
     return respuesta(400, "Revisa campos obligatorios, tipos, longitudes y formato JSON.", r);
   }
 
-  @ExceptionHandler(UnsupportedOperationException.class)
-  ResponseEntity<ErrorApi> pendiente(Exception e, HttpServletRequest r) {
+  @ExceptionHandler(EtapaPendienteException.class)
+  ResponseEntity<ErrorApi> pendiente(EtapaPendienteException e, HttpServletRequest r) {
     return respuesta(501, e.getMessage(), r);
   }
 

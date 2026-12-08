@@ -1,6 +1,7 @@
 package es.mjsplayground.acda.mongodb.liga.api;
 
 import es.mjsplayground.acda.mongodb.liga.model.entity.*;
+import es.mjsplayground.acda.mongodb.liga.model.service.CompeticionService;
 import es.mjsplayground.acda.mongodb.liga.model.service.LigaService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -11,10 +12,12 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 public class LigaController {
-  protected final LigaService service;
+  private final LigaService service;
+  private final CompeticionService competicion;
 
-  public LigaController(LigaService service) {
+  public LigaController(LigaService service, CompeticionService competicion) {
     this.service = service;
+    this.competicion = competicion;
   }
 
   @GetMapping("/sedes")
@@ -49,19 +52,27 @@ public class LigaController {
     return service.disponibilidad(id, jugadorId, body.disponible());
   }
 
+  @GetMapping("/equipos/{id}/jornadas/{jornadaId}")
+  public Jornada obtenerJornada(@PathVariable String id, @PathVariable String jornadaId) {
+    return competicion.obtenerJornada(id, jornadaId);
+  }
+
   @PostMapping("/equipos/{id}/jornadas")
-  public Equipo jornada(@PathVariable String id, @Valid @RequestBody JornadaRequest body) {
-    return service.registrarJornada(id, body);
+  public ResponseEntity<Equipo> jornada(
+      @PathVariable String id, @Valid @RequestBody JornadaRequest body) {
+    Equipo equipo = competicion.registrarJornada(id, body);
+    URI ubicacion = URI.create("/api/equipos/" + equipo.id() + "/jornadas/" + body.id());
+    return ResponseEntity.created(ubicacion).body(equipo);
   }
 
   @GetMapping("/clasificacion")
-  public List<LigaService.Clasificacion> clasificacion() {
-    return service.clasificacion();
+  public List<CompeticionService.Clasificacion> clasificacion() {
+    return competicion.clasificacion();
   }
 
   @GetMapping("/equipos/{id}/racha")
-  public LigaService.Racha racha(@PathVariable String id) {
-    return service.racha(id);
+  public CompeticionService.Racha racha(@PathVariable String id) {
+    return competicion.racha(id);
   }
 
   @GetMapping("/equipos/{id}")
@@ -86,9 +97,18 @@ public class LigaController {
     return ResponseEntity.noContent().build();
   }
 
+  @GetMapping("/equipos/{id}/jugadores/{jugadorId}")
+  public Jugador obtenerJugador(@PathVariable String id, @PathVariable String jugadorId) {
+    return service.obtenerJugador(id, jugadorId);
+  }
+
   @PostMapping("/equipos/{id}/jugadores")
-  public Equipo agregar(@PathVariable String id, @Valid @RequestBody JugadorRequest body) {
-    return service.agregarJugador(id, body);
+  public ResponseEntity<Equipo> agregar(
+      @PathVariable String id, @Valid @RequestBody JugadorRequest body) {
+    Equipo equipo = service.agregarJugador(id, body);
+    String jugadorId = equipo.jugadores().getLast().id();
+    URI ubicacion = URI.create("/api/equipos/" + equipo.id() + "/jugadores/" + jugadorId);
+    return ResponseEntity.created(ubicacion).body(equipo);
   }
 
   @PutMapping("/equipos/{id}/jugadores/{jugadorId}")

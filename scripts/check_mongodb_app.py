@@ -40,8 +40,8 @@ def check(base, label):
         created.add(identifier)
         assert headers["Location"].endswith("/api/equipos/" + identifier)
         player_body = {"nombre": "Álex, defensa", "dorsal": 7, "posicion": "MEDIO"}
-        status, team, _ = api("POST", f"/equipos/{identifier}/jugadores", player_body)
-        assert status == 200 and len(team["jugadores"]) == 1, (status, team)
+        status, team, headers = api("POST", f"/equipos/{identifier}/jugadores", player_body)
+        assert status == 201 and len(team["jugadores"]) == 1, (status, team)
         player = team["jugadores"][0]
         player_id = player["id"]
         stats_path = f"/equipos/{identifier}/jugadores/{player_id}/estadisticas"

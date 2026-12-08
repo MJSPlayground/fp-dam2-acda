@@ -2,18 +2,29 @@ package es.mjsplayground.acda.firestore.reservas.model.repository;
 
 import com.google.cloud.firestore.*;
 import es.mjsplayground.acda.firestore.reservas.model.entity.Reserva;
+import es.mjsplayground.acda.firestore.reservas.model.service.ReservaException;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class FirestoreReservaRepository {
   private final CollectionReference reservas;
+  private final DocumentReference marcadorAgenda;
   private final Firestore db;
 
+  @Autowired
   public FirestoreReservaRepository(Firestore db) {
-    this.db = db;
-    reservas = db.collection("reservas");
+    this(db.collection("reservas"), db.collection("coordinacion").document("agenda"));
+  }
+
+  public FirestoreReservaRepository(CollectionReference reservas, DocumentReference marcadorAgenda) {
+    this.reservas = reservas;
+    this.marcadorAgenda = marcadorAgenda;
+    this.db = reservas.getFirestore();
   }
 
   public Reserva crear(Reserva r) {
@@ -28,12 +39,40 @@ public class FirestoreReservaRepository {
   }
 
   public List<Reserva> listar(String espacio, String fecha, Integer minimo) {
-    Query q = reservas;
-    if (espacio != null && !espacio.isBlank()) q = q.whereEqualTo("espacio", espacio);
-    if (fecha != null && !fecha.isBlank()) q = q.whereEqualTo("fecha", fecha);
-    if (minimo != null) q = q.whereGreaterThanOrEqualTo("asistentes", minimo).orderBy("asistentes");
-    q = q.orderBy(FieldPath.documentId());
-    return esperar(q.get()).getDocuments().stream().map(this::mapear).toList();
+    Query consulta = reservas;
+    // Cada filtro crea una Query nueva; la reasignación conserva lo añadido.
+    if (espacio != null && !espacio.isBlank()) {
+      consulta = consulta.whereEqualTo("espacio", espacio);
+    }
+    if (fecha != null && !fecha.isBlank()) {
+      consulta = consulta.whereEqualTo("fecha", fecha);
+    }
+    if (minimo != null) {
+      // Firestore filtra y ordena por el campo del rango. Las combinaciones usan índices.
+      consulta = consulta.whereGreaterThanOrEqualTo("asistentes", minimo).orderBy("asistentes");
+    }
+    consulta = consulta.orderBy(FieldPath.documentId());
+
+    // get() envía la consulta compuesta. Java espera antes de transformar los documentos.
+    List<QueryDocumentSnapshot> documentos = esperar(consulta.get()).getDocuments();
+    return mapearDocumentos(documentos);
+  }
+
+  private List<Reserva> mapearDocumentos(List<QueryDocumentSnapshot> documentos) {
+    List<Reserva> resultado = new ArrayList<>();
+    for (QueryDocumentSnapshot documento : documentos) {
+      resultado.add(mapear(documento));
+    }
+    return resultado;
+  }
+
+  public List<Reserva> listar(
+      String espacio, String fecha, Integer minimo, String estado, String responsable) {
+    if (estado == null && responsable == null) {
+      return listar(espacio, fecha, minimo);
+    }
+    // TODO Base/Reto avanzado: incorporar las igualdades de los listados a la consulta.
+    throw new UnsupportedOperationException("Etapa pendiente: listados de reservas");
   }
 
   public Reserva actualizar(String id, Reserva r) {
@@ -46,50 +85,59 @@ public class FirestoreReservaRepository {
   }
 
   /**
-   * Infraestructura preparada: el marcador serializa escritores de la misma agenda. La regla
-   * recibida no produce efectos externos: Firestore puede reintentarla.
+   * El marcador coordina escrituras incluso cuando todavía no existe ninguna reserva del día.
+   * Firestore puede reintentar la transacción: la comprobación del servicio no debe tener efectos externos.
    */
   public Reserva coordinar(
-      Reserva candidata, String id, java.util.function.Consumer<List<Reserva>> regla) {
+      Reserva candidata, String id, BiConsumer<Optional<Reserva>, List<Reserva>> comprobar) {
     DocumentReference destino = id == null ? reservas.document() : reservas.document(id);
-    return esperar(
-        db.runTransaction(
-            tx -> {
-              DocumentReference marcador = db.collection("coordinacion").document("agenda");
-              DocumentSnapshot anterior = leerTransaccion(tx.get(marcador));
-              List<Reserva> existentes =
-                  leerTransaccion(tx.get(reservas.whereEqualTo("fecha", candidata.fecha())))
-                      .getDocuments()
-                      .stream()
-                      .map(this::mapear)
-                      .toList();
-              if (id != null) {
-                DocumentSnapshot original = leerTransaccion(tx.get(destino));
-                if (!original.exists())
-                  throw new es.mjsplayground.acda.firestore.reservas.model.service.ReservaException(
-                      404, "Reserva no encontrada");
-                if ("CANCELADA".equals(original.getString("estado")))
-                  throw new es.mjsplayground.acda.firestore.reservas.model.service.ReservaException(
-                      409, "Una reserva cancelada no se modifica");
-              }
-              regla.accept(existentes);
-              long version = anterior.exists() ? anterior.getLong("version") : 0;
-              tx.set(marcador, Map.of("version", version + 1));
-              if (id == null) tx.create(destino, datos(candidata));
-              else tx.update(destino, datos(candidata));
-              return conId(candidata, destino.getId());
-            }));
+    return esperar(db.runTransaction(tx -> guardarConAgenda(tx, destino, id, candidata, comprobar)));
+  }
+
+  private Reserva guardarConAgenda(
+      Transaction tx,
+      DocumentReference destino,
+      String id,
+      Reserva candidata,
+      BiConsumer<Optional<Reserva>, List<Reserva>> comprobar) throws Exception {
+    DocumentSnapshot anterior = leerTransaccion(tx.get(marcadorAgenda));
+    Query consulta = reservas.whereEqualTo("fecha", candidata.fecha());
+    List<QueryDocumentSnapshot> documentos = leerTransaccion(tx.get(consulta)).getDocuments();
+    Optional<Reserva> original = id == null ? Optional.empty() : leerReserva(tx, destino);
+    comprobar.accept(original, mapearDocumentos(documentos));
+
+    // Todas las lecturas y comprobaciones ocurren antes de programar escrituras.
+    long version = anterior.exists() ? anterior.getLong("version") : 0;
+    tx.set(marcadorAgenda, Map.of("version", version + 1));
+    if (id == null) {
+      tx.create(destino, datos(candidata));
+    } else {
+      tx.update(destino, datos(candidata));
+    }
+    return conId(candidata, destino.getId());
+  }
+
+  /** Aplica un cambio decidido en el servicio sobre la versión leída en la misma transacción. */
+  public Reserva cambiarEstado(String id, Function<Optional<Reserva>, Reserva> decidirCambio) {
+    DocumentReference destino = reservas.document(id);
+    return esperar(db.runTransaction(tx -> {
+      Optional<Reserva> anterior = leerReserva(tx, destino);
+      Reserva cambio = decidirCambio.apply(anterior);
+      if (!anterior.equals(Optional.of(cambio))) {
+        tx.update(destino, Map.of("estado", cambio.estado(), "motivoCancelacion", cambio.motivoCancelacion()));
+      }
+      return cambio;
+    }));
+  }
+
+  private Optional<Reserva> leerReserva(Transaction tx, DocumentReference referencia) throws Exception {
+    DocumentSnapshot documento = leerTransaccion(tx.get(referencia));
+    return documento.exists() ? Optional.of(mapear(documento)) : Optional.empty();
   }
 
   public List<Reserva> pagina(int limite, String cursor) {
-    // TODO ampliación: recuperar una página documental mediante cursor
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: ampliación: recuperar una página documental mediante cursor");
-  }
-
-  public Reserva cancelar(String id, String motivo) {
-    // TODO ampliación: persistir la cancelación conforme a requisitos del cliente
-    throw new UnsupportedOperationException("Etapa pendiente: cancelación");
+    // TODO Reto avanzado: recuperar una página ordenada por ID a partir del cursor.
+    throw new UnsupportedOperationException("Etapa pendiente: paginación");
   }
 
   public Map<String, Object> datos(Reserva r) {
@@ -145,23 +193,15 @@ public class FirestoreReservaRepository {
   }
 
   public Reserva conId(Reserva r, String id) {
-    return new Reserva(
-        id,
-        r.espacio(),
-        r.fecha(),
-        r.inicio(),
-        r.fin(),
-        r.responsable(),
-        r.asistentes(),
-        r.equipo(),
-        r.detalles(),
-        r.estado(),
-        r.motivoCancelacion());
+    return r.conId(id);
   }
 
   private <T> T leerTransaccion(com.google.api.core.ApiFuture<T> future) throws Exception {
     try {
-      return future.get();
+      return future.get(15, TimeUnit.SECONDS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw e;
     } catch (ExecutionException e) {
       if (e.getCause() instanceof RuntimeException causa) throw causa;
       throw e;
@@ -175,13 +215,10 @@ public class FirestoreReservaRepository {
       Thread.currentThread().interrupt();
       throw new PersistenciaException("Consulta interrumpida", e);
     } catch (ExecutionException e) {
-      Throwable causa = e;
-      while (causa.getCause() != null) {
-        causa = causa.getCause();
-        if (causa
-            instanceof
-            es.mjsplayground.acda.firestore.reservas.model.service.ReservaException negocio)
+      for (Throwable causa = e.getCause(); causa != null; causa = causa.getCause()) {
+        if (causa instanceof ReservaException negocio) {
           throw negocio;
+        }
       }
       throw new PersistenciaException("No se pudo acceder a Firestore", e);
     } catch (TimeoutException e) {

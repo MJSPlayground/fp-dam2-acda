@@ -8,27 +8,25 @@ NoSQL no significa «sin estructura» ni «sin reglas». Cambia dónde y cómo e
 
 Firebase reúne servicios para desarrollar aplicaciones: identidad, almacenamiento, mensajería y otros productos. **Cloud Firestore** es su base documental. Firebase Authentication identifica usuarios; no es la base de reservas. El Admin SDK permite que un backend Java utilice servicios Firebase desde un entorno de confianza.
 
-En nuestro proyecto el navegador no accede directamente a Firestore:
+La aplicación sigue este recorrido:
 
 ```text
-Navegador o Postman
-        ↓ HTTP / JSON
-Controlador REST de Spring Boot
-        ↓ DTO de entrada
-Servicio de reservas: validaciones y casos de uso
+Interfaz de reservas
         ↓
-Repositorio Firestore: documentos y consultas
-        ↓ SDK de servidor
-Firestore local emulado o servicio cloud
+Servicio Java: valida y coordina las operaciones
+        ↓
+Repositorio Java: convierte, consulta y escribe los documentos
+        ↓
+Cloud Firestore
 ```
 
-El frontend se entrega terminado. El alumnado implementa backend y parte de los endpoints REST. El servidor concentra las reglas para que funcionen igual desde la web y desde Postman.
+La interfaz y su conexión con el servicio están preparadas. Completarás el modelo y el acceso a documentos sin cambiar cómo se presenta una reserva.
 
 ## Un documento tiene una ruta y campos
 
 El [modelo oficial de Firestore](https://firebase.google.com/docs/firestore/data-model) distingue colecciones y documentos. `reservas` puede ser una colección y `reserva-aula` el identificador de un documento. Su ruta completa dentro de la base sería `reservas/reserva-aula`.
 
-Esta representación JSON sirve para comprender los campos de una reserva; no es una instrucción SQL ni una petición completa:
+Este ejemplo representa los campos de una reserva en JSON:
 
 ```json
 {
@@ -40,7 +38,8 @@ Esta representación JSON sirve para comprender los campos de una reserva; no es
   "asistentes": 8,
   "equipo": ["proyector", "pizarra"],
   "detalles": {"actividad": "Taller", "contacto": "Recepción"},
-  "estado": "ACTIVA"
+  "estado": "ACTIVA",
+  "motivoCancelacion": ""
 }
 ```
 
@@ -93,8 +92,8 @@ Duplicar el nombre del espacio en la reserva puede facilitar una lectura o conse
 
 ## Etapa del proyecto: comprender el agregado
 
-El proyecto utiliza espacios conocidos, reservas con listas y mapas, y una interfaz preparada. Antes de modificar el repositorio, localiza la entidad y los DTO: ¿qué campos recibe el cliente?, ¿cuál genera el servidor?, ¿dónde se decide el estado inicial?
+El proyecto utiliza espacios conocidos, reservas con listas y mapas, y una interfaz preparada. Antes de modificar el repositorio, localiza la entidad y examina el formulario: ¿qué campos puede elegir la persona que reserva?, ¿cuál genera el SDK?, ¿dónde se decide el estado inicial?
 
-En el starter los encontrarás en `model/entity/Reserva.java`, `model/entity/Espacio.java` y `api/ReservaRequest.java`. `ReservaRequest` no contiene el ID generado ni el estado; `Reserva` sí. Comprueba que el mapa `detalles` puede contener actividad **y** contacto al mismo tiempo: transformar solo uno perdería información.
+En el inicial encontrarás `Reserva` y `Espacio` en `model/entity`. La entrada del formulario contiene los datos que la persona puede editar. El modelo `Reserva` añade el ID generado, el estado y el motivo de cancelación. Comprueba que el mapa `detalles` puede contener actividad **y** contacto al mismo tiempo: transformar solo uno perdería información.
 
 No es necesario repartir cada campo en un documento distinto. El objetivo es recuperar una reserva comprensible y validar sus invariantes en un servicio. Continúa con [configuración y acceso seguro](configuracion.md).

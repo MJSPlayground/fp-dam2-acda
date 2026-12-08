@@ -13,4 +13,9 @@ public record Reserva(
     List<String> equipo,
     Map<String, String> detalles,
     String estado,
-    String motivoCancelacion) {}
+    String motivoCancelacion) {
+  public Reserva conId(String nuevoId) {
+    // TODO 2a: devolver una reserva con el ID recibido y el resto de datos intactos.
+    throw new UnsupportedOperationException("Etapa pendiente: identidad documental");
+  }
+}

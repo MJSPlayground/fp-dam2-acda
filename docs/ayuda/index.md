@@ -14,7 +14,7 @@ Consulta [contenedores y clientes de base de datos](contenedores.md) para distin
 
 ## Calidad, API y seguridad
 
-Para investigar fallos, lee los mensajes de error, utiliza el depurador y consulta los registros. Las credenciales y cuentas de servicio deben mantenerse fuera del repositorio y configurarse mediante los mecanismos indicados en cada proyecto. La [configuración segura de Firestore](../firestore/configuracion.md) explica variables de entorno y cuentas de servicio. La [guía del proyecto de reservas](../firestore/proyecto.md#importar-la-coleccion-postman) enseña a importar y ejecutar Postman; su [Ampliación](../firestore/ampliacion.md) introduce OpenAPI y protección de endpoints.
+Para investigar fallos, lee los mensajes de error, utiliza el depurador y consulta los registros. Las credenciales y cuentas de servicio deben mantenerse fuera del repositorio y configurarse mediante los mecanismos indicados en cada proyecto. La [configuración segura de Firestore](../firestore/configuracion.md) explica variables de entorno y cuentas de servicio. La [guía de HTTP y Postman](../mongodb/rest.md#probar-con-postman) enseña a importar y ejecutar Postman; su [Ampliación](../mongodb/ampliacion.md) introduce OpenAPI y protección de endpoints.
 
 La guía de [depuración, registros y pruebas](diagnostico.md) explica cómo seguir una excepción, observar variables y distinguir pruebas superadas de pruebas omitidas.
 

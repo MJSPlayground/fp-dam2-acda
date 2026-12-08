@@ -1,59 +1,54 @@
-# Reservas de espacios — final-inicial
+# Ampliación del sistema de reservas · Proyecto inicial
 
-## Ejecutar desde IntelliJ
+Completa los puntos de trabajo nuevos sobre el proyecto guiado resuelto.
 
-Abre esta carpeta como Maven, espera la sincronización y selecciona JDK25. Ejecuta `config.Emulador.main` y déjalo activo; luego ejecuta `ReservasApplication.main` (paquete es.mjsplayground.acda.firestore.reservas). Abre http://127.0.0.1:8080.
+## Prepara tu proyecto Firebase
 
-Emulador.main reutiliza la caché Firebase o descarga el JAR oficial1.22.0 (~137MB) por HTTPS, con timeout y SHA-256 publicado en firebase-tools15.35.0 lib/emulator/downloadableEmulatorInfo.json. No requiere cuenta, claves ni npm. El JAR no se distribuye en Git/ZIP. Si8085 ya está ocupado por ese emulador, reutilízalo; no abras otra instancia.
+Para esta actividad, la cuenta del centro no sirve para darte de alta. Entra en [Firebase Console](https://console.firebase.google.com/) con un Gmail personal. Si lo necesitas, crea uno para esta clase.
 
-Por defecto se usa emulador127.0.0.1:8085 y proyecto demo-acda-reservas. Los datos se pierden al detenerlo. Puedes configurar FIRESTORE_EMULATOR_HOST para otro host local; el launcher usa8085 fijo. Spring escucha solo loopback.
+1. Crea un proyecto Firebase propio y exclusivo de prácticas. Conserva el plan **Spark**, sin vincular una cuenta de facturación. Usa solo espacios y personas ficticios.
+2. En **Compilación → Firestore Database**, elige **Crear base de datos**, edición **Standard**, base predeterminada y una ubicación. Selecciona **modo de producción** y comprueba en **Reglas** que el acceso directo desde clientes queda denegado. En Standard, la cuota gratuita se asigna a una base por proyecto e incluye 50 000 lecturas, 20 000 escrituras y 20 000 eliminaciones de documentos al día y 1 GiB de almacenamiento. [Crear la base](https://firebase.google.com/docs/firestore/quickstart). [Cuotas](https://firebase.google.com/docs/firestore/quotas).
+3. Copia el **ID del proyecto** desde la configuración de Firebase. La cuenta de consola administra el proyecto. El proceso Java se autentica con credenciales de Google y usa permisos IAM. Firebase Authentication sirve para identificar a usuarios de una aplicación y queda fuera de este recorrido. [Permisos de Firestore en IAM](https://cloud.google.com/firestore/docs/security/iam).
 
-## Interfaz y modelo
+## Conecta IntelliJ
 
-La interfaz está terminada: Nuevo, Guardar, Editar, Cancelar y Eliminar confirmado. No se pide modificar HTML/CSS/JS. El formulario se cierra y limpia al guardar; ante errores conserva los datos. Tema según sistema y teclado con foco visible.
+> Esta descarga no incluye el fichero privado de conexión a Firebase. El profesor guarda sus credenciales en privado para proteger su cuenta y su proyecto. Configura tus propias credenciales y tu propio proyecto siguiendo estos pasos.
 
-Reserva tiene id, espacio, fecha ISO AAAA-MM-DD, inicio/fin (horas enteras), responsable, asistentes, equipo (lista), detalles (mapa), estado y motivoCancelacion. SALA-A admite12 asistentes, SALA-B30. Horario08–20 e inicio anterior al fin. Responsable1–60 caracteres; equipo máximo10 cadenas1–40; detalles máximo10 entradas, clave1–30 y valor1–100. No se aceptan horas fraccionarias. Fecha texto ISO no es Timestamp.
+Abre la carpeta extraída como proyecto Maven y selecciona JDK 25. Crea una configuración **Application** local para `es.mjsplayground.acda.firestore.reservas.ReservasApplication`. En **Run → Edit Configurations → Environment variables**, añade `GOOGLE_CLOUD_PROJECT` con tu ID. `conexion.example` muestra los nombres de las variables.
 
-## API y Postman
+Elige una forma de identificar el proceso Java:
 
-GET /api/espacios; GET/POST /api/reservas; GET/PUT/DELETE /api/reservas/{id}. POST201+Location, PUT200, DELETE204. GET lista admite espacio, fecha y minAsistentes1–30. Esos filtros se ejecutan en Firestore; el rango ordena por asistentes y luego documentId.
+- **Cuenta de servicio con clave externa**, si tu proyecto permite crear claves. Desde la sección **IAM y administración → Cuentas de servicio** de Google Cloud, crea una cuenta de servicio para esta práctica. Dale el rol **Cloud Datastore User** (`roles/datastore.user`) en el proyecto. Genera una clave JSON y guárdala en una carpeta privada **fuera** del árbol del proyecto. En la configuración Run, añade `GOOGLE_APPLICATION_CREDENTIALS` con la ruta absoluta de ese archivo.
+- **ADC local sin descargar clave de cuenta de servicio**, cuando la creación de claves esté restringida. Instala Google Cloud CLI, retira `GOOGLE_APPLICATION_CREDENTIALS` de tu configuración Run y ejecuta `gcloud auth application-default login` con la cuenta autorizada en el proyecto. La identidad necesita `roles/datastore.user` para leer y escribir. Si se requiere un proyecto de cuota, usa el mismo proyecto con `gcloud auth application-default set-quota-project ID_PROYECTO`. Para esto la identidad necesita `serviceusage.services.use`, incluido en **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`). La CLI guarda ADC en tu perfil. [Configurar ADC local](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment). [Proyecto de cuota](https://cloud.google.com/docs/quotas/set-quota-project).
 
-Importa postman/reservas.postman_collection.json. Cambia baseUrl si usas otro puerto. Collection Runner ejecuta carpetas en orden, captura IDs, comprueba estado/datos/errores y limpia sus reservas. sufijo y fecha se generan si están vacíos. Para otra sesión cambia fecha a un día libre o vacía ambas variables. En el inicial, los TODO devuelven501 hasta completarse. No ejecutes pruebas sobre datos reales.
+Guarda las credenciales fuera de Git, del frontend, de `src/main/resources` y de los ZIP, JAR y PDF. Evita mostrarlas o mostrar su ruta en capturas, logs y configuraciones compartidas de IntelliJ. Conserva la configuración Run solo en tu equipo. El PDF, el código y `firestore.indexes.json` son distribuibles.
 
-Errores JSON: {estado,mensaje,ruta,instante}.400 entrada,404 ausencia,409 conflicto final,500 fallo técnico (causa solo en log),501 TODO. Para observar500 real, deja Spring activo y detén el emulador: Actualizar acabará con error tras espera (guiado8s, final45s por reintentos). Vuelve a arrancarlo después. Fallo de red del navegador no es una respuesta500.
+Ejecuta `ReservasApplication.main` y abre [la aplicación local](http://127.0.0.1:8080). La aplicación escucha solo en `127.0.0.1`. Al iniciar comprueba una lectura en Cloud Firestore. Si falta el proyecto o fallan las credenciales, corrige la configuración Run. Si la lectura es denegada, revisa el rol IAM de la identidad Java, el ID de proyecto y que exista la base predeterminada. Si vence la espera, comprueba la red y reinicia. Mantén las reglas de cliente cerradas: el SDK de servidor se autoriza por IAM.
 
-## Configuración cloud e índices
+## Comprueba lo persistido
 
-Cloud requiere opt-in FIRESTORE_MODO=cloud, GOOGLE_CLOUD_PROJECT real y GOOGLE_APPLICATION_CREDENTIALS apuntando a archivo externo. No subas claves ni las copies al frontend. Admin usa IAM; las reglas de clientes no protegen esta API. La aplicación local no tiene autenticación: no exponer a Internet. Para utilizar cloud, prepara primero proyecto, cuenta autorizada e IAM; comprueba creación, lectura e índices con ese entorno. La conexión al emulador no configura los permisos remotos.
+Abre **Firestore Database → Datos** en tu proyecto. La colección `reservas` se crea con la primera escritura correcta. Compara fecha, horario, responsable, asistentes, equipo y detalles con lo que introdujiste en pantalla. El identificador de documento corresponde al ID de la reserva. Reinicia solo la aplicación de IntelliJ y pulsa **Actualizar** en el navegador para comprobar que la fila continúa en la lista. Usa la interfaz para limpiar únicamente los datos de prueba que hayas creado.
 
-Se entrega firestore.indexes.json. El emulador no exige todos los índices de producción. Ante FAILED_PRECONDITION, revisa el enlace de creación del índice en el log y Firebase Console. No se crean índices cloud automáticamente. Una consulta local no garantiza los índices ni permisos de cloud; repite allí las operaciones con la configuración remota autorizada.
+### Consultas e índices
 
-## Validación técnica opcional
+**Filtrar** combina los criterios completos que hayas escrito. El recorrido con **Mínimo de asistentes** ordena primero por asistentes y después por ID; las consultas sin rango ordenan por ID. Cloud Firestore resuelve las igualdades y el rango. Para una combinación con rango, prepara su índice compuesto de colección `reservas` en **Firestore Database → Índices**, con los campos de igualdad seguidos de `asistentes` en ascendente. `firestore.indexes.json` identifica las combinaciones. Cloud Firestore añade el ID de documento al final del índice por defecto. Si una consulta indica un índice pendiente, abre **Índices**, créalo en tu proyecto con tu cuenta administradora y repite cuando esté habilitado. [Índices de Firestore](https://firebase.google.com/docs/firestore/query-data/indexing).
 
-Desde esta carpeta: `.\mvnw.cmd clean test`; con emulador activo `.\mvnw.cmd -Dqa.emulador=true test`. Los tests de integración limpian sus propios datos. La persistencia usa Admin SDK real, sin mapa alternativo; las pruebas unitarias aíslan errores y reglas con dobles. `.\mvnw.cmd package` produce un JAR alternativo a IntelliJ.
+## Comprobaciones de código
 
-Spring Boot3.5.7, Firebase Admin9.7.0, Java25 y SLF4J/Log4j2 están fijados en POM. Referencias: https://firebase.google.com/docs/admin/setup ; https://firebase.google.com/docs/emulator-suite/connect_firestore ; https://firebase.google.com/docs/firestore/query-data/queries ; https://docs.spring.io/spring-boot/3.5/system-requirements.html .
+En Windows ejecuta `.\mvnw.cmd clean test`. En macOS o Linux usa `./mvnw clean test`. Las pruebas ordinarias usan dobles aislados cuando necesitan representar una operación de persistencia. Para las comprobaciones opcionales contra Cloud Firestore añade `ACDA_FIRESTORE_TEST_PROJECT` y `GOOGLE_CLOUD_PROJECT` con el mismo ID de un proyecto autorizado de prácticas. Las comprobaciones remotas crean sus reservas en una subcolección aislada `qa_acda/<id>/reservas` y limpian solo esa subcolección. Configura ADC o la clave externa también en la ejecución de JUnit. Si ejecutas desde terminal, define esas variables en tu sesión de terminal.
 
-## Nuevos requisitos pendientes
+## Recorre los niveles
 
-El guiado sigue resuelto: listado sin filtros nuevos y CRUD. Interfaz nueva ya preparada. TODO de servicio: cancelar, disponibilidad, filtros nuevos, paginación y reglas de agenda. TODO de repositorio: persistir cancelación y consulta paginada. Las nuevas funciones permanecen pendientes; sus contratos están en el enunciado.
+El CRUD del proyecto guiado está disponible. Conserva este proyecto con datos ficticios y evita abrir a la vez el guiado y la ampliación sobre los mismos datos, ya que el guiado todavía admite horarios incompatibles.
 
-## Contrato final e infraestructura preparada
+| Nivel | Qué compruebas en pantalla y en la consola |
+| --- | --- |
+| Base | Cancela una reserva con un motivo, vuelve a cancelarla y comprueba que conserva el motivo inicial. Filtra por estado y responsable. Reinicia y revisa que tanto `estado` como `motivoCancelacion` siguen en el documento. |
+| Aplicación | Consulta disponibilidad antes y después de guardar. Prueba otro horario que se solape y uno justo a continuación. Tras un rechazo, el listado y los documentos siguen mostrando solo las reservas aceptadas. Una cancelación libera su horario. |
+| Reto avanzado | Prueba el máximo de dos reservas activas por persona y día, combinando mayúsculas y espacios. Combina filtros y después usa **Primera página** y **Siguiente página** para recorrer el listado general por ID sin repetir filas. |
 
-PATCH /api/reservas/{id}/cancelacion {motivo}: motivo1–120, conserva historial. Repetir devuelve200 sin cambiar el primer motivo. PUT cancelada409. GET lista añade estado y responsable (igualdad exacta).
+`coordinar` es infraestructura de persistencia preparada. Usa el marcador `coordinacion/agenda` para serializar altas y ediciones que comprueban la agenda, aunque todavía no existan reservas para ese día. `cambiarEstado` lee y confirma el cambio de estado en una transacción. Las comprobaciones de negocio se ejecutan en el servicio y pueden repetirse durante un reintento; evita efectos externos en ellas.
 
-GET /api/disponibilidad?espacio&fecha&inicio&fin devuelve {disponible:boolean}. Intervalos [inicio,fin): adyacentes compatibles; canceladas no ocupan. Crear y modificar comprueban conflictos. Máximo dos activas por responsable/día, ignorando mayúsculas (entrada strip).
+`NivelesAprendizajeTest` se ejecuta con `-Daprendizaje.nivel=base`, `aplicacion`, `reto` o `todos` y necesita el proyecto de pruebas. Comprueba resultados persistidos, operaciones simultáneas incompatibles y navegación con un cursor cuyo documento se ha eliminado.
 
-GET /api/reservas/pagina?limite&cursor: limite1–20, cursor id validado; devuelve {elementos,siguienteCursor}, mantiene orden por identificador de documento. La vista paginada no aplica filtros del listado. El resultado informa si existe continuación, sin repetir el último elemento.
-
-coordinar(candidata,id,regla) es infraestructura transaccional PREPARADA, no TODO: lee/actualiza marcador coordinacion/agenda y consulta día antes de escribir. Serializa escritores incluso cuando la agenda está vacía. El callback del servicio es puro: puede repetirse sin efectos externos. Las reglas permanecen en servicio. La API transaccional pertenece a Ampliación. Marcador global sencillo limita rendimiento: prioriza una coordinación sencilla; no está diseñado para alta carga. No mezcles app guiada y final contra el mismo proyecto: el guiado no usa el coordinador.
-
-## Comprobaciones optativas por nivel
-
-En IntelliJ ejecuta `NivelesAprendizajeTest`, en el paquete de tests es.mjsplayground.acda.firestore.reservas. Añade VM options `-Daprendizaje.nivel=base`; cambia a aplicacion o reto cuando completes ese nivel. `todos` corresponde al cierre. Sin opción las nuevas pruebas se omiten.
-
-Base prepara una reserva y comprueba cancelación repetida, motivo, filtros y edición rechazada. Aplicacion prepara horarios adyacentes y dos altas simultáneas: solo una ocupación incompatible se confirma. Reto comprueba cupo normalizado, cancelación y páginas cuyo cursor se elimina. El test prepara los datos y los hilos; no tienes que escribir esa infraestructura. Siempre utiliza un proyecto demo-niveles-UUID propio en emulador y limpia sus reservas.
-
-El starter conserva el CRUD del guiado. También hay puntos de cambio en crear/actualizar: incorporar reglas nuevas no consiste solo en escribir los métodos añadidos. Mantén preparada la función coordinar del repositorio; el algoritmo de disponibilidad/cupo pertenece al servicio. El callback puede repetirse y no debe tener efectos externos.
-
-Alternativa técnica opcional: `.\mvnw.cmd -Daprendizaje.nivel=base test`; todos los niveles con emulador activo: `.\mvnw.cmd -Daprendizaje.nivel=todos test`. Compara el documento tras cada rechazo, no solo el estado HTTP.
+Para que las consultas de la ampliación funcionen al ir completándolas, el archivo de índices incluye también las combinaciones de estado y responsable.

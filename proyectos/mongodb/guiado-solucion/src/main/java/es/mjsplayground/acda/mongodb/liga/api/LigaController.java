@@ -53,9 +53,18 @@ public class LigaController {
     return ResponseEntity.noContent().build();
   }
 
+  @GetMapping("/equipos/{id}/jugadores/{jugadorId}")
+  public Jugador obtenerJugador(@PathVariable String id, @PathVariable String jugadorId) {
+    return service.obtenerJugador(id, jugadorId);
+  }
+
   @PostMapping("/equipos/{id}/jugadores")
-  public Equipo agregar(@PathVariable String id, @Valid @RequestBody JugadorRequest body) {
-    return service.agregarJugador(id, body);
+  public ResponseEntity<Equipo> agregar(
+      @PathVariable String id, @Valid @RequestBody JugadorRequest body) {
+    Equipo equipo = service.agregarJugador(id, body);
+    String jugadorId = equipo.jugadores().getLast().id();
+    URI ubicacion = URI.create("/api/equipos/" + equipo.id() + "/jugadores/" + jugadorId);
+    return ResponseEntity.created(ubicacion).body(equipo);
   }
 
   @PutMapping("/equipos/{id}/jugadores/{jugadorId}")

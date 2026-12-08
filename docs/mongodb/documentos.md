@@ -11,9 +11,9 @@ En este tema usamos Spring Data MongoDB para una gestión de equipos y jugadores
 | Unidad de almacenamiento | Fila de tabla | Documento en colección | Documento BSON en colección |
 | Acceso desde Java | SQL y mapeo manual | SDK de servidor y mapeo explícito | Repositorios Spring Data y MongoTemplate |
 | Organización de relaciones | Claves y JOIN | IDs, referencias, mapas, subcolecciones | IDs, documentos embebidos y consultas |
-| Entorno inicial | SQLite local | Emulador | Servidor MongoDB en Docker |
+| Entorno inicial | SQLite local | Cloud Firestore | Servidor MongoDB en Docker |
 
-Compartir un modelo documental no significa que las APIs, consultas, índices o garantías sean idénticos. El emulador Firestore no ejecuta MongoDB; Compass tampoco sirve para inspeccionar una base Firestore.
+Compartir un modelo documental no significa que las APIs, consultas, índices o garantías sean idénticos. Compass inspecciona MongoDB. Para las reservas se utiliza la consola de Firestore.
 
 ## JSON es una representación; BSON es el formato del motor
 

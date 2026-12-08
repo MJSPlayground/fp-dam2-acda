@@ -28,11 +28,11 @@ Workbench también es un cliente. Con el servidor disponible, crea una conexión
 
 Un error de autenticación exige revisar usuario y credenciales; una conexión rechazada exige comprobar servidor y puerto. No son el mismo fallo. Las credenciales de desarrollo del proyecto no deben reutilizarse en servicios reales. Referencia: [crear una conexión en Workbench](https://dev.mysql.com/doc/workbench/en/wb-getting-started-tutorial-create-connection.html).
 
-## SQLite y el emulador Firestore
+## SQLite y Firestore
 
 SQLite guarda la base en un archivo y no requiere contenedor ni servidor separado. Comprueba la ruta y el directorio de trabajo antes de concluir que se han perdido datos: abrir otro archivo crea o consulta otra base.
 
-El proyecto Firestore utiliza un **emulador oficial**, con su propio proceso local. No es un contenedor MongoDB ni una consola cloud. Su [guía de configuración](../firestore/configuracion.md) distingue aplicación, emulador y servicio remoto.
+La aplicación de reservas se conecta al servicio gestionado Cloud Firestore. Sigue su [guía de configuración](../firestore/configuracion.md) para preparar el proyecto de prácticas y conectar Java.
 
 ## Diagnóstico inicial
 

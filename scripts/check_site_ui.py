@@ -1,6 +1,7 @@
 """Comprueba navegación, recursos y descargas del sitio final bajo GitHub Pages."""
 from __future__ import annotations
 
+import argparse
 import functools
 import io
 import threading
@@ -199,4 +200,14 @@ def check():
 
 
 if __name__ == "__main__":
-    check()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--serve", type=int, metavar="PUERTO", help="Sirve la vista previa empaquetada")
+    options = parser.parse_args()
+    if options.serve is None:
+        check()
+    else:
+        assert (SITE / "index.html").is_file(), "Ejecuta primero export_pdfs.py"
+        handler = functools.partial(SiteHandler, directory=str(SITE))
+        with ThreadingHTTPServer(("127.0.0.1", options.serve), handler) as server:
+            print(f"http://127.0.0.1:{server.server_port}{PREFIX}", flush=True)
+            server.serve_forever()

@@ -1,21 +1,21 @@
-"""Comprueba páginas Firestore y sus proyectos/Postman descargables."""
-import json
+"""Comprueba las páginas y descargas de Cloud Firestore."""
 from check_topic_ui import check_topic
-from test_project_packages import check_postman_urls, postman_requests
+from package_projects import assert_public_material
 
-PAGES = ("documentos", "configuracion", "persistencia", "consultas", "rest", "proyecto", "practica-final", "repaso", "ampliacion")
+PAGES = ("documentos", "configuracion", "persistencia", "consultas",
+         "proyecto", "practica-final", "repaso", "ampliacion")
 
 
 def inspect_archive(archive, names, name):
-    assert {"firebase.json", "postman/reservas.postman_collection.json"} <= names, name
-    collection = json.loads(archive.read("postman/reservas.postman_collection.json"))
-    check_postman_urls(collection["item"])
-    assert collection["info"]["schema"].endswith("/v2.1.0/collection.json")
-    items = list(postman_requests(collection["item"]))
-    assert len(items) >= 6, "Faltan escenarios Postman"
-    methods = {item["request"]["method"] for item in items}
-    assert {"GET", "POST", "DELETE"} <= methods, methods
-    assert any(item.get("event") for item in items), "Colección sin comprobaciones de respuesta"
+    assert {"conexion.example", "firestore.indexes.json", "src/main/resources/static/index.html"} <= names, name
+    assert "firebase.json" not in names
+    assert not any(member.startswith("postman/") or member.endswith("/Emulador.java") for member in names)
+    readme = archive.read("README.md").decode("utf-8")
+    assert "GOOGLE_CLOUD_PROJECT" in readme and "GOOGLE_APPLICATION_CREDENTIALS" in readme
+    assert archive.read("conexion.example").splitlines() == [b"GOOGLE_CLOUD_PROJECT=", b"GOOGLE_APPLICATION_CREDENTIALS="]
+    assert "credenciales" in readme and "privad" in readme
+    for member in names:
+        assert_public_material(archive.read(member), member)
 
 
 if __name__ == "__main__":

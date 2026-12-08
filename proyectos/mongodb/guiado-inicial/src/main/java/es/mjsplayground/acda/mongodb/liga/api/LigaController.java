@@ -1,6 +1,7 @@
 package es.mjsplayground.acda.mongodb.liga.api;
 
 import es.mjsplayground.acda.mongodb.liga.model.entity.*;
+import es.mjsplayground.acda.mongodb.liga.model.service.EtapaPendienteException;
 import es.mjsplayground.acda.mongodb.liga.model.service.LigaService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -28,7 +29,11 @@ public class LigaController {
       @RequestParam(required = false) String posicion,
       @RequestParam(defaultValue = "0") int pagina,
       @RequestParam(defaultValue = "10") int tamanio) {
-    return service.listar(categoria, posicion, pagina, tamanio);
+    if (categoria == null && posicion == null) {
+      return service.listar(null, null, pagina, tamanio);
+    }
+    // TODO Consultas: delegar en el servicio con filtros y paginación.
+    throw new EtapaPendienteException("Etapa pendiente: consultas");
   }
 
   @GetMapping("/equipos/{id}")
@@ -38,8 +43,8 @@ public class LigaController {
 
   @PostMapping("/equipos")
   public ResponseEntity<Equipo> crear(@Valid @RequestBody EquipoRequest body) {
-    Equipo e = service.crear(body);
-    return ResponseEntity.created(URI.create("/api/equipos/" + e.id())).body(e);
+    // TODO Equipos: crear mediante el servicio y devolver el equipo con 201 y Location.
+    throw new EtapaPendienteException("Etapa pendiente: crear equipo");
   }
 
   @PutMapping("/equipos/{id}")
@@ -53,9 +58,18 @@ public class LigaController {
     return ResponseEntity.noContent().build();
   }
 
+  @GetMapping("/equipos/{id}/jugadores/{jugadorId}")
+  public Jugador obtenerJugador(@PathVariable String id, @PathVariable String jugadorId) {
+    return service.obtenerJugador(id, jugadorId);
+  }
+
   @PostMapping("/equipos/{id}/jugadores")
-  public Equipo agregar(@PathVariable String id, @Valid @RequestBody JugadorRequest body) {
-    return service.agregarJugador(id, body);
+  public ResponseEntity<Equipo> agregar(
+      @PathVariable String id, @Valid @RequestBody JugadorRequest body) {
+    Equipo equipo = service.agregarJugador(id, body);
+    String jugadorId = equipo.jugadores().getLast().id();
+    URI ubicacion = URI.create("/api/equipos/" + equipo.id() + "/jugadores/" + jugadorId);
+    return ResponseEntity.created(ubicacion).body(equipo);
   }
 
   @PutMapping("/equipos/{id}/jugadores/{jugadorId}")
@@ -76,6 +90,7 @@ public class LigaController {
       @PathVariable String id,
       @PathVariable String jugadorId,
       @Valid @RequestBody EstadisticasRequest body) {
-    return service.sumarEstadisticas(id, jugadorId, body);
+    // TODO Estadísticas: delegar en el servicio y devolver el equipo actualizado.
+    throw new EtapaPendienteException("Etapa pendiente: estadísticas");
   }
 }

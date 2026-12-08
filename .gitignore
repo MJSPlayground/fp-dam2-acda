@@ -18,3 +18,18 @@ __pycache__/
 
 # Generated PDF downloads; never duplicate teaching material in Git
 /docs/descargas/
+
+# Local run settings and credentials
+.run/
+*.iml
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*credential*.json

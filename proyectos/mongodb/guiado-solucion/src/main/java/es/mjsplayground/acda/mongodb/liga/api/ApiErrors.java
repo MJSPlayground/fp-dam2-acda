@@ -37,11 +37,6 @@ public class ApiErrors {
     return respuesta(400, "Revisa campos obligatorios, tipos, longitudes y formato JSON.", r);
   }
 
-  @ExceptionHandler(UnsupportedOperationException.class)
-  ResponseEntity<ErrorApi> pendiente(Exception e, HttpServletRequest r) {
-    return respuesta(501, e.getMessage(), r);
-  }
-
   @ExceptionHandler({
     org.springframework.web.HttpRequestMethodNotSupportedException.class,
     org.springframework.web.HttpMediaTypeNotSupportedException.class,

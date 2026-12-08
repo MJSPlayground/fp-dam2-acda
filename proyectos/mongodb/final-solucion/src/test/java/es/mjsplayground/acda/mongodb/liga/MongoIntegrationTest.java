@@ -29,6 +29,7 @@ class MongoIntegrationTest {
     r.add("spring.data.mongodb.database", () -> DB);
   }
 
+  @Autowired CompeticionService competicion;
   @Autowired LigaService service;
   @Autowired EquipoRepository equipos;
   @Autowired MongoTemplate mongo;
@@ -125,21 +126,21 @@ class MongoIntegrationTest {
     try {
       JornadaRequest r =
           new JornadaRequest("r1", "2030-02-20", "Rival", 2, 1, List.of(new Aportacion(j, 2, 0)));
-      Equipo actualizado = service.registrarJornada(e.id(), r);
+      Equipo actualizado = competicion.registrarJornada(e.id(), r);
       assertEquals(1, actualizado.jornadas().size());
       assertEquals(2, actualizado.jugadores().getFirst().estadisticas().goles());
       assertEquals(
           409,
-          assertThrows(LigaException.class, () -> service.registrarJornada(e.id(), r)).estado());
+          assertThrows(LigaException.class, () -> competicion.registrarJornada(e.id(), r)).estado());
       assertEquals(2, service.obtener(e.id()).jugadores().getFirst().estadisticas().goles());
       service.actualizar(e.id(), new EquipoRequest(e.nombre(), "SENIOR", "NORTE"));
       service.editarJugador(e.id(), j, new JugadorRequest("Alex editado", 8, "DELANTERO"));
       service.sumarEstadisticas(e.id(), j, new EstadisticasRequest(0, 1));
       assertEquals(1, service.obtener(e.id()).jornadas().size());
-      assertEquals(List.of("V"), service.racha(e.id()).resultados());
+      assertEquals(List.of("V"), competicion.racha(e.id()).resultados());
       assertEquals(
           3,
-          service.clasificacion().stream()
+          competicion.clasificacion().stream()
               .filter(x -> x.equipoId().equals(e.id()))
               .findFirst()
               .orElseThrow()
@@ -151,7 +152,7 @@ class MongoIntegrationTest {
           assertThrows(
                   LigaException.class,
                   () ->
-                      service.registrarJornada(
+                      competicion.registrarJornada(
                           e.id(),
                           new JornadaRequest(
                               "r2", "2030-02-21", "Otro", 0, 0, List.of(new Aportacion(j, 0, 0)))))
@@ -172,7 +173,7 @@ class MongoIntegrationTest {
           assertThrows(
                   LigaException.class,
                   () ->
-                      service.registrarJornada(
+                      competicion.registrarJornada(
                           e.id(),
                           new JornadaRequest(
                               "mala",
@@ -231,7 +232,7 @@ class MongoIntegrationTest {
         () -> {
           inicio.await();
           try {
-            service.registrarJornada(e.id(), r);
+            competicion.registrarJornada(e.id(), r);
             return 200;
           } catch (LigaException conflicto) {
             return conflicto.estado();

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from io import BytesIO
 from pathlib import Path
 import tomllib
@@ -11,6 +12,8 @@ from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 from package_projects import PROJECTS, REQUIRED, included, has_learning_tests
+from check_firestore_ui import inspect_archive as inspect_firestore
+from check_mongodb_ui import inspect_archive as inspect_mongodb
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,10 +33,11 @@ def nav_pages(node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--topic", action="append", help="Limita la comprobación a este tema; se puede repetir")
+    parser.add_argument("--base-url", help="URL de una vista previa del sitio ya generado")
     args = parser.parse_args()
     with (ROOT / "zensical.toml").open("rb") as handle:
         config = tomllib.load(handle)["project"]
-    base = config["site_url"].rstrip("/") + "/"
+    base = (args.base_url or config["site_url"]).rstrip("/") + "/"
     pages = list(dict.fromkeys(nav_pages(config["nav"])))
     topics = {path.split("/")[0] for path in pages}
     selected = set(args.topic or topics)
@@ -49,6 +53,14 @@ def main():
             page.on("pageerror", lambda error: errors.append(str(error)))
             response = page.goto(base, wait_until="networkidle")
             assert response and response.status == 200 and page.locator("h1").is_visible(), base
+            if selected.intersection({"firestore", "mongodb"}):
+                page.goto(urljoin(base, "firestore/rest/"))
+                page.wait_for_url(urljoin(base, "mongodb/rest/"))
+                search = page.request.get(urljoin(base, "search.json"))
+                assert search.ok, "Índice de búsqueda ausente"
+                locations = [entry["location"].lstrip("/") for entry in search.json()["items"]]
+                assert any(location.startswith("mongodb/rest/") for location in locations), "REST ausente de la búsqueda"
+                assert not any(location.startswith("firestore/rest/") for location in locations), "Redirección indexada"
             for path in pages:
                 local = Path(path)
                 route = str(local.parent if local.name == "index.md" else local.with_suffix("")).replace("\\", "/")
@@ -72,17 +84,31 @@ def main():
                     assert archive.testzip() is None and REQUIRED <= names, url
                     assert has_learning_tests(names), f"ZIP sin las comprobaciones de aprendizaje: {url}"
                     assert all(included(Path(name)) for name in names), url
+                    name = urlparse(url).path.rsplit("/", 1)[-1]
+                    if name.startswith("reservas-"):
+                        inspect_firestore(archive, names, name)
+                    if name.startswith("jugadores-"):
+                        inspect_mongodb(archive, names, name)
                 print(f"OK ZIP publicado: {url.rsplit('/', 1)[-1]}", flush=True)
             for topic in sorted(selected | {"documentacion-completa"}):
                 response = page.request.get(urljoin(base, f"descargas/{topic}.pdf"))
                 assert response.status == 200 and response.body().startswith(b"%PDF"), topic
-                count = len(PdfReader(BytesIO(response.body())).pages)
+                pdf = PdfReader(BytesIO(response.body()))
+                count = len(pdf.pages)
+                if topic in {"firestore", "mongodb", "documentacion-completa"}:
+                    text = " ".join(" ".join(item.extract_text().split()) for item in pdf.pages)
+                    rest = "HTTP, REST y Postman"
+                    if topic == "firestore":
+                        text = re.sub(r"https?\s*://\s*\S+", "", text, flags=re.I)
+                        assert not re.search(r"\b(?:REST|HTTP|Postman|OpenAPI|Swagger|emulador)\b", text, re.I), topic
+                    else:
+                        assert rest in text, topic
                 assert count > 1, topic
                 print(f"OK PDF publicado: {topic}, {count} páginas", flush=True)
             assert not errors, errors
         finally:
             browser.close()
-    print(f"OK Pages real: portada y {len(pages)} páginas de navegación, {len(downloads)} ZIP y {len(selected) + 1} PDF")
+    print(f"OK sitio: portada y {len(pages)} páginas de navegación, {len(downloads)} ZIP y {len(selected) + 1} PDF")
 
 
 if __name__ == "__main__":

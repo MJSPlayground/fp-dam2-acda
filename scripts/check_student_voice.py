@@ -25,6 +25,15 @@ RULES = {
 }
 PATTERNS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in RULES.items()}
 
+FIRESTORE_CREDENTIAL_NOTICE = (
+    "> Esta descarga no incluye el fichero privado de conexión a Firebase. "
+    "El profesor guarda sus credenciales en privado para proteger su cuenta y su proyecto. "
+    "Configura tus propias credenciales y tu propio proyecto siguiendo estos pasos."
+)
+FIRESTORE_READMES = {
+    project / "README.md" for name, project in PROJECTS.items() if name.startswith("reservas-")
+}
+
 
 def findings(text):
     return [name for name, pattern in PATTERNS.items() if pattern.search(text)]
@@ -50,6 +59,8 @@ def main():
     sources.extend(distributed_readmes())
     for path in sources:
         for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+            if path in FIRESTORE_READMES and line.strip() == FIRESTORE_CREDENTIAL_NOTICE:
+                continue
             for reason in findings(line):
                 errors.append(f"{path.relative_to(ROOT)}:{number}: {reason}: {line.strip()[:150]}")
     if args.packages:
@@ -59,6 +70,8 @@ def main():
                     if not Path(member).name.lower().startswith("readme"):
                         continue
                     for number, line in enumerate(archive.read(member).decode("utf-8-sig").splitlines(), 1):
+                        if PROJECTS[name] / member in FIRESTORE_READMES and line.strip() == FIRESTORE_CREDENTIAL_NOTICE:
+                            continue
                         for reason in findings(line):
                             errors.append(f"{name}!{member}:{number}: {reason}: {line.strip()[:150]}")
     if args.site:

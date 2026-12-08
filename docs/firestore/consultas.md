@@ -1,99 +1,83 @@
-﻿# Consultas, índices y paginación
+# Consultas, índices y paginación
 
-Leer una reserva por su ID resuelve una pregunta concreta. El listado necesita responder otras: qué reservas tiene una sala, cuáles corresponden a un día o cuáles reúnen un mínimo de asistentes. En Firestore construimos un objeto consulta y después lo ejecutamos; no enviamos una cadena SQL.
+La [lectura por ID](persistencia.md#referencia-lectura-y-resultado) parte de una referencia exacta. Para listar varias reservas necesitamos expresar qué documentos queremos y en qué orden. En Java construimos una `Query` y el servicio de Firestore aplica las condiciones.
 
-Los fragmentos utilizan el cliente `Firestore db` de la [configuración](configuracion.md) y suponen tratamiento de las excepciones explicado en [persistencia](persistencia.md).
+## Igualdad y combinación
 
-## Igualdad y condiciones combinadas
-
-`whereEqualTo` expresa igualdad sobre un campo. Añadir otra condición encadena un filtro: queremos documentos que cumplan ambos. Por ejemplo, las reservas de SALA-A para una fecha concreta:
+Usa `whereEqualTo` para encontrar las reservas de una sala. Si se seleccionó una fecha, encadena una segunda condición. Cada llamada devuelve **otra consulta**: reasigna la variable para conservar el filtro anterior y añadir el nuevo.
 
 ```java
-Query consulta = db.collection("reservas")
-    .whereEqualTo("espacio", "SALA-A")
-    .whereEqualTo("fecha", "2027-02-15");
-QuerySnapshot resultado = consulta.get().get();
-for (QueryDocumentSnapshot documento : resultado.getDocuments()) {
-    // Transformar cada documento usando el mapeo del repositorio.
+Query consulta = reservas.whereEqualTo("espacio", "SALA-A");
+consulta = consulta.whereEqualTo("fecha", "2027-02-15");
+consulta = consulta.orderBy(FieldPath.documentId());
+
+ApiFuture<QuerySnapshot> lectura = consulta.get();
+QuerySnapshot documentos = esperar(lectura);
+
+List<Reserva> resultado = new ArrayList<>();
+for (QueryDocumentSnapshot documento : documentos.getDocuments()) {
+    resultado.add(mapear(documento));
 }
 ```
 
-Construir `consulta` no recupera los documentos. `get()` inicia su lectura y la segunda espera obtiene el resultado de esa operación. El listado vacío es un resultado correcto cuando no hay coincidencias.
+`reservas` es la referencia a la colección. Encadenar filtros y ordenar prepara la consulta. `get()` inicia el trabajo en Firestore y devuelve un `ApiFuture`; Java usa `esperar` para obtener los documentos antes de construir el resultado. El bucle convierte únicamente lo que Firestore devolvió. Si no hay coincidencias, devuelve una lista vacía. [Consultas Firestore](https://firebase.google.com/docs/firestore/query-data/queries).
 
-La [guía de consultas de Firestore](https://firebase.google.com/docs/firestore/query-data/queries) describe filtros de igualdad, rangos y combinaciones. No todas las combinaciones arbitrarias son válidas ni todas corresponden al mismo índice. Primero hay que decidir qué preguntas permitirá la aplicación.
+Un filtro opcional se añade cuando tiene valor. El servicio comprueba el catálogo de espacios, las fechas y el mínimo de asistentes. La práctica final añade igualdad de estado y de responsable. La búsqueda por responsable usa el texto exacto que quedó guardado, con sus mayúsculas.
 
-Si un parámetro opcional no existe, no añadimos esa condición. Una cadena vacía no debe convertirse en un filtro inútil por accidente. El servicio valida espacios conocidos, fechas y límites antes de construir el acceso.
+## Rango y ordenación
 
-## Rangos y ordenación
-
-Un mínimo de asistentes se representa con `whereGreaterThanOrEqualTo`. Al ordenar por asistentes y después por ID, obtenemos un resultado determinista también cuando varias reservas tienen la misma cantidad:
+El mínimo de asistentes es un rango abierto por arriba. Este ejemplo pide cinco asistentes o más:
 
 ```java
-Query consulta = db.collection("reservas")
-    .whereGreaterThanOrEqualTo("asistentes", 5)
-    .orderBy("asistentes")
-    .orderBy(FieldPath.documentId());
+Query consulta = reservas.whereGreaterThanOrEqualTo("asistentes", 5);
+consulta = consulta.orderBy("asistentes");
+consulta = consulta.orderBy(FieldPath.documentId());
 ```
 
-El campo se almacena como número, por lo que el límite debe enviarse con un tipo numérico compatible. Guardar algunos valores como texto produciría otro comportamiento y rompería nuestro contrato.
+El proyecto ordena primero por el campo del rango y añade el ID de documento para resolver empates. Sin mínimo, el listado utiliza el orden de ID. Los datos deben conservar su tipo numérico. Si una reserva carece del campo `asistentes`, una consulta que ordena por él no la incluye. [Ordenar y limitar resultados](https://firebase.google.com/docs/firestore/query-data/order-limit-data).
 
-`orderBy` también influye en qué documentos pueden aparecer: un documento sin el campo ordenado no participa como si tuviera un cero implícito. La aplicación debe mantener un modelo consistente, aunque la base permita documentos de diferentes formas.
+Puedes combinar igualdades de sala y fecha con el rango de asistentes. En la práctica final también puedes incluir estado y responsable. Esas combinaciones forman un contrato concreto del proyecto: Firestore admite otros filtros y combinaciones con sus propios límites. [Rangos y filtros sobre varios campos](https://firebase.google.com/docs/firestore/query-data/multiple-range-fields).
 
-Con el filtro de igualdad de una sala, la fecha y el rango de asistentes podemos necesitar un índice compuesto. No se arregla la consulta quitando condiciones silenciosamente ni ordenando de una manera diferente sin informar al cliente.
+## Crear los índices del proyecto
 
-## Leer el aviso de índice
+Un índice asocia valores de campos con documentos. Para responder una pregunta, Firestore recorre entradas de índice en un orden útil. Los índices simples se crean automáticamente y Firestore puede combinarlos para consultas de igualdad. Al combinar esas igualdades con el rango y ordenación por asistentes hacen falta índices compuestos. El archivo `firestore.indexes.json` de la descarga describe las combinaciones del proyecto. El archivo sirve de referencia: copiar el archivo al proyecto Maven no crea ningún índice.
 
-Un índice relaciona valores de campos con documentos para responder consultas sin recorrer toda la colección. Firestore mantiene índices de campo individuales y permite definir otros compuestos para determinadas combinaciones.
+1. Abre tu proyecto en Firebase Console y elige **Firestore → Índices → Índices compuestos**.
+2. Usa la colección `reservas` y el alcance **Colección**. Para una combinación como «SALA-A y mínimo de cinco asistentes», crea un índice con `espacio` y `asistentes` ascendentes. Para añadir la fecha, utiliza la definición que incluye `espacio`, `fecha` y `asistentes` ascendentes. El ID ascendente actúa como orden de desempate y Firestore lo añade al final si no se indica otro orden explícito.
+3. Repite con las combinaciones que vayas a utilizar según el archivo de la variante. Si un filtro pide un índice que aún falta, el error de Firestore suele incluir un enlace de creación. Verifica proyecto, campos y orden antes de confirmar.
+4. Espera a que el índice figure habilitado y ejecuta de nuevo la consulta con datos que conozcas.
 
-En el servicio cloud, una consulta que necesita un índice ausente suele fallar con información para crearlo. Revisa proyecto, campos y orden, define el índice, espera a que esté listo y repite la consulta. Si el repositorio incluye `firestore.indexes.json`, conserva ahí la definición para reproducir el entorno. La [guía oficial de índices](https://firebase.google.com/docs/firestore/query-data/indexing) explica este flujo.
-
-El emulador facilita pruebas locales, pero no reproduce todas las restricciones de índices del servicio real. **Que una consulta funcione localmente no demuestra que tenga los índices necesarios en cloud.** La comprobación del proyecto remoto, cuando exista, debe registrarse de forma separada.
-
-Un índice acelera una pregunta concreta; no valida asistentes, evita horarios incompatibles ni reemplaza la capa de servicio.
+La cuenta con la que administras el proyecto debe poder crear índices. La identidad Java solo necesita consultar. [Gestión de índices de Firestore](https://firebase.google.com/docs/firestore/query-data/indexing) y [orden predeterminado del ID en el índice](https://firebase.google.com/docs/firestore/query-data/index-overview).
 
 ## Limitar resultados
 
-Si una colección crece, devolver todos sus documentos hace cada respuesta más costosa y difícil de utilizar. `limit` permite pedir solo un número acotado:
+`limit` restringe la cantidad de documentos que devuelve Firestore. Para ver los cinco primeros en orden de ID:
 
 ```java
-Query consulta = db.collection("reservas")
-    .orderBy(FieldPath.documentId())
-    .limit(5);
+Query consulta = reservas.orderBy(FieldPath.documentId());
+consulta = consulta.limit(5);
 ```
-
-El límite pertenece también al contrato de la API: se rechazan números negativos, cero o valores excesivos en lugar de ignorarlos. La práctica final utilizará tamaños entre 1 y 20.
-
-Un límite por sí solo devuelve siempre la primera parte del mismo orden. Para continuar necesitamos recordar dónde terminó la página anterior.
 
 ## Cursores y orden estable
 
-Un cursor señala una posición en el orden de la consulta. `startAfter` comienza después de esa posición; `startAt` la incluye. En un listado ordenado únicamente por ID, un ejemplo de continuación sería:
+Un cursor recuerda una posición en ese orden. `startAfter` empieza después, mientras que `startAt` incluye la posición. Si el último ID de la página anterior era `reserva-aula`, la continuación se prepara así:
 
 ```java
-Query siguiente = db.collection("reservas")
-    .orderBy(FieldPath.documentId())
-    .startAfter("reserva-aula")
-    .limit(5);
+Query consulta = reservas.orderBy(FieldPath.documentId());
+consulta = consulta.startAfter("reserva-aula");
+consulta = consulta.limit(5);
 ```
 
-El texto es un valor de posición, no una orden para buscar y devolver ese documento. En este diseño no hace falta que siga existiendo el documento cuyo ID representa la posición. La [guía oficial de cursores](https://firebase.google.com/docs/firestore/query-data/query-cursors) explica otras opciones, como utilizar una instantánea de documento.
+El cursor contiene el valor que marca la posición. Puedes seguir después de ese ID aunque se haya borrado el documento. Si ordenaras por asistentes e ID, necesitarías ambos valores para marcar la posición sin ambigüedad. Aplica la continuación con el mismo orden y filtros usados al producir la página. [Cursores de consulta](https://firebase.google.com/docs/firestore/query-data/query-cursors).
 
-Si ordenásemos por asistentes e ID, el cursor necesitaría valores compatibles con ese orden. Un cursor que solo guarda asistentes sería ambiguo cuando varias reservas empatan. No se puede reutilizar un cursor de una consulta con filtros y orden distintos sin definir qué significa.
+La vista paginada de la práctica final utiliza únicamente el orden de ID y es independiente del listado filtrado. La consulta puede pedir un documento más de los que caben en la página para saber si queda continuación. Si lo hay, el cursor es el ID del último documento **mostrado**, porque el extra pertenece a la página siguiente. Si la colección cambia entre consultas, estás recorriendo datos vivos.
 
-Paginación no garantiza una instantánea global: entre dos peticiones otros clientes podrían crear, modificar o eliminar reservas. El contrato del listado debe evitar prometer que todas las páginas representan exactamente el mismo instante.
+## Consultar la agenda antes de guardar
 
-## Consultar no equivale a garantizar disponibilidad
+La comprobación de disponibilidad consulta en Firestore las reservas activas de la sala y fecha elegidas. Después, el servicio compara los intervalos en Java. Al guardar, la coordinación preparada recupera en Firestore la agenda de la fecha de destino. El servicio descarta las canceladas, comprueba los horarios de la sala y compara el nombre normalizado para contar el cupo entre todas las salas. El coste depende de las reservas que se leen para esa fecha. Estas comparaciones pertenecen al guardado y se ejecutan fuera del listado paginado.
 
-Para detectar una incompatibilidad horaria hay que considerar reservas activas de la misma sala y fecha, y comparar sus intervalos. Una consulta devuelve información para tomar esa decisión; no bloquea automáticamente nuevas escrituras de otras aplicaciones.
+**Consultar disponibilidad** informa del estado actual. La decisión al guardar debe coordinar lectura y escritura para que dos intentos incompatibles no se confirmen. La práctica final incluye esa coordinación. Aplica las reglas en el servicio y realiza los cambios desde la aplicación final; las escrituras manuales en la consola no pasan por sus comprobaciones. [Escrituras agrupadas y transacciones](ampliacion.md#escrituras-agrupadas-y-transacciones).
 
-La práctica final entrega preparada la infraestructura que coordina una escritura con la comprobación de sus condiciones. El alumnado completa las reglas de agenda; no tiene que implementar el protocolo transaccional del SDK. Una lectura seguida de una escritura independientes no ofrece esa garantía, y un bloqueo Java local tampoco coordina varios procesos. Las [transacciones Firestore](ampliacion.md#escrituras-agrupadas-y-transacciones) que utiliza esa infraestructura se explican en Ampliación. La protección se aplica a las operaciones que siguen el protocolo de la API; una escritura manual que lo eluda puede violar las reglas.
+## Comprobar el listado
 
-## Comprobaciones en el proyecto
-
-El **TODO 2d** de `FirestoreReservaRepository.listar` utiliza los filtros de `espacio`, `fecha` y `minAsistentes`. Comprueba el listado sin filtros y con cada condición por separado; después combínalas. El mínimo de asistentes admitido está entre 1 y 30; cero o un valor superior a 30 se rechazan con `400`. Una consulta válida sin coincidencias devuelve una lista vacía con `200`.
-
-Ejecuta la fase `consultas` de `FasesAprendizajeTest`: sus documentos de salas y cantidades distintas permiten detectar un filtro omitido. Después utiliza el `GET` preparado de Postman. Si todo sale vacío, inspecciona el proyecto y los campos de la consulta; no elimines filtros para conseguir una respuesta.
-
-La práctica final añadirá consultas de estado y responsable y un endpoint de páginas independiente. La interfaz y la colección Postman ya contienen sus controles y peticiones; implementarlas no requiere construir un nuevo frontend.
-
-Continúa con [HTTP y REST](rest.md) para entender cómo recibe estos filtros el controlador y qué devuelve al cliente.
+En la [etapa de consultas del guiado](proyecto.md#etapa-3-consultas), crea reservas con salas, fechas y asistentes distintos. Filtra por separado, luego combina filtros y verifica que solo aparezcan los documentos esperados. Comprueba el mínimo permitido, entre 1 y 30, y una consulta válida sin coincidencias. Si la tabla queda vacía cuando esperabas filas, contrasta campos, tipos e ID del proyecto en la consola.

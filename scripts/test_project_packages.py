@@ -1,6 +1,7 @@
 """Comprueba contenido y compilación real de todos los ZIP vigentes en carpetas limpias."""
 from __future__ import annotations
 
+import argparse
 import os
 import json
 import subprocess
@@ -10,7 +11,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import parse_qsl, urlparse
 
-from package_projects import DESTINATION, EXCLUDED_DIRS, PROJECTS, REQUIRED, has_learning_tests
+from package_projects import DESTINATION, EXCLUDED_DIRS, PROJECTS, REQUIRED, assert_public_material, has_learning_tests
 
 
 def check_postman_urls(items):
@@ -59,16 +60,11 @@ def check(name: str) -> None:
             assert any(n.startswith("src/main/java/") and n.endswith(".java") for n in names)
             assert all(not (set(Path(item).parts) & EXCLUDED_DIRS) for item in names)
             assert all(not item.endswith((".zip", ".log", ".tmp", ".class")) for item in names)
+            for member in names:
+                assert_public_material(archive.read(member), member)
             if name.startswith("reservas-"):
-                assert {"firebase.json", "postman/reservas.postman_collection.json"} <= names
-                collection = json.loads(archive.read("postman/reservas.postman_collection.json"))
-                assert collection["info"]["schema"].endswith("/v2.1.0/collection.json")
-                assert collection["item"], "Colección Postman vacía"
-                check_postman_urls(collection["item"])
-                check_postman_scripts(collection)
-                emulator = json.loads(archive.read("firebase.json"))
-                assert emulator["emulators"]["firestore"]["port"] == 8085
-                assert not any(b"-----BEGIN PRIVATE KEY-----" in archive.read(item) for item in names)
+                from check_firestore_ui import inspect_archive
+                inspect_archive(archive, names, name)
             if name.startswith("jugadores-"):
                 assert "compose.yaml" in names
                 assert "src/main/resources/static/index.html" in names
@@ -90,5 +86,9 @@ def check(name: str) -> None:
 
 
 if __name__ == "__main__":
-    for package_name in PROJECTS:
-        check(package_name)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--topic", action="append", choices=sorted({path.parent.name for path in PROJECTS.values()}))
+    options = parser.parse_args()
+    for package_name, source in PROJECTS.items():
+        if not options.topic or source.parent.name in options.topic:
+            check(package_name)

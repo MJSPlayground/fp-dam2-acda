@@ -1,61 +1,58 @@
 {
   "info": {
-    "name": "Equipos y jugadores · guiado-inicial",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ejecuta carpetas en orden sobre Mongo local, con baseUrl de tu variante. El Runner crea y limpia sus equipos. Los TODO iniciales producen501 hasta implementarse. No usar en bases con datos reales."
+    "name": "Gestión de equipos y jugadores · Inicial",
+    "description": "Ejecuta 00 al arrancar. Las carpetas 01–04 comprueban los TODO conforme los terminas. Cada carpeta genera nombres nuevos y solo borra equipos que crea ella misma. Usa datos de prácticas. Para inspeccionar en Compass, envía las peticiones de la carpeta en orden y deja la limpieza para el final.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://127.0.0.1:8080"
-    },
-    {
-      "key": "sufijo",
-      "value": ""
+      "value": "http://127.0.0.1:8080",
+      "type": "string",
+      "description": "URL de LigaApplication. Sin /api ni barra final."
     },
     {
       "key": "equipoId",
-      "value": ""
+      "value": "",
+      "type": "string"
     },
     {
-      "key": "segundoId",
-      "value": ""
+      "key": "equipoIdNombre",
+      "value": "",
+      "type": "string"
     },
     {
       "key": "jugadorId",
-      "value": ""
-    },
-    {
-      "key": "primeraPaginaId",
-      "value": ""
-    }
-  ],
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "if(!pm.collectionVariables.get(\"sufijo\"))pm.collectionVariables.set(\"sufijo\",String(Date.now()));"
-        ]
-      }
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "1 · Proyecto guiado",
+      "name": "00 Primer contacto",
+      "description": "Funciona al abrir cualquier variante. No modifica datos.",
       "item": [
         {
-          "name": "Sedes de referencia",
+          "name": "Consultar el catálogo de sedes",
           "request": {
             "method": "GET",
             "header": [
               {
-                "key": "Content-Type",
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/sedes"
+            "url": {
+              "raw": "{{baseUrl}}/api/sedes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sedes"
+              ]
+            },
+            "description": "Primera petición. Revisa el estado, el tipo de contenido y el array JSON."
           },
           "event": [
             {
@@ -63,67 +60,80 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"Sedes preparadas\",()=>pm.expect(pm.response.json().some(s=>s.id===\"CENTRO\")).to.eql(true));"
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Catálogo con CENTRO y NORTE\", () => {",
+                  "  pm.expect(pm.response.json().map(sede => sede.id)).to.have.members([\"CENTRO\", \"NORTE\"]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Crear equipo",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\": \"QA-{{sufijo}}\", \"categoria\": \"JUNIOR\", \"sedeId\": \"CENTRO\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          ],
+          "response": [
+            {
+              "name": "Ejemplo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/sedes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sedes"
+                  ]
+                },
+                "description": "Primera petición. Revisa el estado, el tipo de contenido y el array JSON."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
                 }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP201\",()=>pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"equipoId\",pm.response.json().id);"
-                ]
-              }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"id\": \"CENTRO\",\n    \"nombre\": \"Pabellón Centro\",\n    \"ciudad\": \"Bilbao\"\n  },\n  {\n    \"id\": \"NORTE\",\n    \"nombre\": \"Campo Norte\",\n    \"ciudad\": \"Bilbao\"\n  }\n]"
             }
           ]
         },
         {
-          "name": "Crear segundo equipo",
+          "name": "Probar una página negativa",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
-                "key": "Content-Type",
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/equipos",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\": \"QB-{{sufijo}}\", \"categoria\": \"JUNIOR\", \"sedeId\": \"CENTRO\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos?pagina=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "-1"
                 }
-              }
-            }
+              ]
+            },
+            "description": "Cambia pagina a 0 y verás la primera página. Vuelve a -1 antes de ejecutar el Runner."
           },
           "event": [
             {
@@ -131,66 +141,92 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP201\",()=>pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"segundoId\",pm.response.json().id);"
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Agregar jugador",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\": \"Alex\", \"dorsal\": 7, \"posicion\": \"MEDIO\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          ],
+          "response": [
+            {
+              "name": "Ejemplo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/equipos?pagina=-1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "equipos"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "-1"
+                    }
+                  ]
+                },
+                "description": "Cambia pagina a 0 y verás la primera página. Vuelve a -1 antes de ejecutar el Runner."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
                 }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set(\"jugadorId\",pm.response.json().jugadores[0].id);"
-                ]
-              }
+              ],
+              "cookie": [],
+              "body": "{\n  \"estado\": 400,\n  \"mensaje\": \"Página desde0 y tamaño entre1 y20\",\n  \"ruta\": \"/api/equipos\",\n  \"instante\": \"2026-03-14T12:00:00Z\"\n}"
             }
           ]
         },
         {
-          "name": "Dorsal duplicado409",
+          "name": "Listar la primera página",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
-                "key": "Content-Type",
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\": \"Alex\", \"dorsal\": 7, \"posicion\": \"MEDIO\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos?pagina=0&tamanio=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamanio",
+                  "value": "5"
                 }
-              }
+              ]
             }
           },
           "event": [
@@ -199,226 +235,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP409\",()=>pm.response.to.have.status(409));",
-                  "pm.test(\"Error estructurado\",()=>{const e=pm.response.json();pm.expect(e.estado).to.eql(pm.response.code);pm.expect(e.mensaje).to.be.a(\"string\");});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Consultar categoría y posición",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos?categoria=JUNIOR&posicion=MEDIO&pagina=0&tamanio=20"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"Filtros aplicados\",()=>{const p=pm.response.json();pm.expect(p.elementos.some(e=>e.id===pm.collectionVariables.get(\"equipoId\"))).to.eql(true);p.elementos.forEach(e=>{pm.expect(e.categoria).to.eql(\"JUNIOR\");pm.expect(e.jugadores.some(j=>j.posicion===\"MEDIO\")).to.eql(true);});});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sumar estadísticas atómicas",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}/estadisticas",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"goles\": 1, \"asistencias\": 0}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"Contadores correctos\",()=>{const j=pm.response.json().jugadores.find(j=>j.id===pm.collectionVariables.get(\"jugadorId\"));pm.expect(j.estadisticas).to.eql({partidos:1,goles:1,asistencias:0});});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Dorsal fraccionario400",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\": \"Alex\", \"dorsal\": 1.5, \"posicion\": \"MEDIO\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP400\",()=>pm.response.to.have.status(400));",
-                  "pm.test(\"Error estructurado\",()=>{const e=pm.response.json();pm.expect(e.estado).to.eql(pm.response.code);pm.expect(e.mensaje).to.be.a(\"string\");});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Identificador malformado400",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos/no-id"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP400\",()=>pm.response.to.have.status(400));",
-                  "pm.test(\"Error estructurado\",()=>{const e=pm.response.json();pm.expect(e.estado).to.eql(pm.response.code);pm.expect(e.mensaje).to.be.a(\"string\");});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Equipo inexistente404",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos/000000000000000000000000"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP404\",()=>pm.response.to.have.status(404));",
-                  "pm.test(\"Error estructurado\",()=>{const e=pm.response.json();pm.expect(e.estado).to.eql(pm.response.code);pm.expect(e.mensaje).to.be.a(\"string\");});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Primera página",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos?pagina=0&tamanio=1"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "const p=pm.response.json();pm.test(\"Página válida\",()=>{pm.expect(p.elementos.length).to.eql(1);pm.expect(p.totalElementos).to.be.at.least(2);pm.expect(p.pagina).to.eql(0);});pm.collectionVariables.set(\"primeraPaginaId\",p.elementos[0].id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Página siguiente",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos?pagina=1&tamanio=1"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP200\",()=>pm.response.to.have.status(200));",
-                  "const p=pm.response.json();pm.test(\"No repite fila\",()=>{pm.expect(p.pagina).to.eql(1);pm.expect(p.elementos.length).to.eql(1);pm.expect(p.elementos[0].id).not.to.eql(pm.collectionVariables.get(\"primeraPaginaId\"));});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Tamaño inválido400",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/equipos?tamanio=0"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP400\",()=>pm.response.to.have.status(400));",
-                  "pm.test(\"Error estructurado\",()=>{const e=pm.response.json();pm.expect(e.estado).to.eql(pm.response.code);pm.expect(e.mensaje).to.be.a(\"string\");});"
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Respuesta paginada\", () => {",
+                  "  const pagina = pm.response.json();",
+                  "  pm.expect(pagina.pagina).to.equal(0);",
+                  "  pm.expect(pagina.elementos).to.be.an(\"array\");",
+                  "  pm.expect(pagina.totalElementos).to.be.at.least(pagina.elementos.length);",
+                  "});"
                 ]
               }
             }
@@ -427,19 +252,42 @@
       ]
     },
     {
-      "name": "3 · Limpieza de estos datos",
+      "name": "01 Equipos",
+      "description": "Requiere terminar la creación y edición del equipo. Comprueba el documento antes de ejecutar la limpieza.",
       "item": [
         {
-          "name": "Eliminar equipo propio",
+          "name": "Rechazar un nombre en blanco",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/equipos/{{equipoId}}"
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -447,23 +295,176 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP204\",()=>pm.response.to.have.status(204));"
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Eliminar segundo propio",
+          "name": "Crear equipo de prueba",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/equipos/{{segundoId}}"
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "description": "Se usa un nombre nuevo cada vez. El ID devuelto se conserva para el resto de esta carpeta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"equipoId\");",
+                  "pm.collectionVariables.unset(\"jugadorId\");",
+                  "pm.collectionVariables.unset(\"antesDelConflicto\");",
+                  "pm.collectionVariables.set(\"equipoIdNombre\", \"PM Equipo \" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Devuelve el nuevo equipo y su ubicación\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.match(/^[a-f0-9]{24}$/);",
+                  "  pm.expect(equipo.nombre).to.equal(pm.collectionVariables.get(\"equipoIdNombre\"));",
+                  "  pm.expect(equipo.jugadores).to.deep.equal([]);",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id);",
+                  "  pm.collectionVariables.set(\"equipoId\", equipo.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ejemplo",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/equipos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "equipos"
+                  ]
+                },
+                "description": "Se usa un nombre nuevo cada vez. El ID devuelto se conserva para el resto de esta carpeta.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/equipos/65e000000000000000000001"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"65e000000000000000000001\",\n  \"nombre\": \"Equipo de ejemplo\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\",\n  \"jugadores\": [],\n  \"version\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rechazar el mismo nombre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -471,7 +472,1407 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP204\",()=>pm.response.to.have.status(204));"
+                  "pm.test(\"Estado 409\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(409);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer el equipo desde el ID devuelto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"ID y nombre persistidos\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.equal(pm.collectionVariables.get(\"equipoId\"));",
+                  "  pm.expect(equipo.nombre).to.equal(pm.collectionVariables.get(\"equipoIdNombre\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar los datos del equipo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}} editado\",\n  \"categoria\": \"JUNIOR\",\n  \"sedeId\": \"NORTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Mismo ID y datos nuevos\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.equal(pm.collectionVariables.get(\"equipoId\"));",
+                  "  pm.expect(equipo).to.include({categoria: \"JUNIOR\", sedeId: \"NORTE\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer un ID con formato inválido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/no-es-objectid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "no-es-objectid"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar el equipo creado y recordar su ID",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{limpiezaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{limpiezaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"limpiezaId\", pm.collectionVariables.get(\"equipoId\") || \"sin-id-de-prueba\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Sin cuerpo tras eliminar\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprobar que el equipo ya no existe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 404\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(404);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.unset(\"equipoId\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Consultas",
+      "description": "Requiere altas de equipos y consultas por categoría. La última consulta combinada se comprueba en 03 Jugadores.",
+      "item": [
+        {
+          "name": "Crear equipo de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "description": "Se usa un nombre nuevo cada vez. El ID devuelto se conserva para el resto de esta carpeta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"equipoId\");",
+                  "pm.collectionVariables.unset(\"jugadorId\");",
+                  "pm.collectionVariables.unset(\"antesDelConflicto\");",
+                  "pm.collectionVariables.set(\"equipoIdNombre\", \"PM Equipo \" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Devuelve el nuevo equipo y su ubicación\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.match(/^[a-f0-9]{24}$/);",
+                  "  pm.expect(equipo.nombre).to.equal(pm.collectionVariables.get(\"equipoIdNombre\"));",
+                  "  pm.expect(equipo.jugadores).to.deep.equal([]);",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id);",
+                  "  pm.collectionVariables.set(\"equipoId\", equipo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtrar equipos de categoría sénior",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos?categoria=SENIOR&pagina=0&tamanio=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "SENIOR"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamanio",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Tamaño acotado y categoría en cada resultado\", () => {",
+                  "  const pagina = pm.response.json();",
+                  "  pm.expect(pagina.pagina).to.equal(0);",
+                  "  pm.expect(pagina.elementos.length).to.be.within(1, 2);",
+                  "  pm.expect(pagina.elementos.every(equipo => equipo.categoria === \"SENIOR\")).to.be.true;",
+                  "  pm.expect(pagina.totalElementos).to.be.at.least(pagina.elementos.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar una categoría desconocida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos?categoria=OTRA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "OTRA"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar el equipo creado en esta carpeta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{limpiezaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{limpiezaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"limpiezaId\", pm.collectionVariables.get(\"equipoId\") || \"sin-id-de-prueba\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Sin cuerpo tras eliminar\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "  pm.collectionVariables.unset(\"equipoId\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Jugadores",
+      "description": "Requiere los cambios de plantilla y las consultas por posición. Comprueba que jugadores está dentro del equipo.",
+      "item": [
+        {
+          "name": "Crear equipo de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "description": "Se usa un nombre nuevo cada vez. El ID devuelto se conserva para el resto de esta carpeta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"equipoId\");",
+                  "pm.collectionVariables.unset(\"jugadorId\");",
+                  "pm.collectionVariables.unset(\"antesDelConflicto\");",
+                  "pm.collectionVariables.set(\"equipoIdNombre\", \"PM Equipo \" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Devuelve el nuevo equipo y su ubicación\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.match(/^[a-f0-9]{24}$/);",
+                  "  pm.expect(equipo.nombre).to.equal(pm.collectionVariables.get(\"equipoIdNombre\"));",
+                  "  pm.expect(equipo.jugadores).to.deep.equal([]);",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id);",
+                  "  pm.collectionVariables.set(\"equipoId\", equipo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Añadir una delantera",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nora Pérez\",\n  \"dorsal\": 7,\n  \"posicion\": \"DELANTERO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Jugador embebido y Location\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  const jugador = equipo.jugadores.find(j => j.dorsal === 7);",
+                  "  pm.expect(jugador).to.include({nombre: \"Nora Pérez\", posicion: \"DELANTERO\", disponible: true});",
+                  "  pm.expect(jugador.estadisticas).to.deep.equal({partidos: 0, goles: 0, asistencias: 0});",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id + \"/jugadores/\" + jugador.id);",
+                  "  pm.collectionVariables.set(\"jugadorId\", jugador.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer el jugador desde su ubicación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se recupera el jugador incrustado\", () => {",
+                  "  pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get(\"jugadorId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar el dorsal repetido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nora Pérez\",\n  \"dorsal\": 7,\n  \"posicion\": \"DELANTERO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 409\", () => {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(409);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar un dorsal no entero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nora Pérez\",\n  \"dorsal\": 7.5,\n  \"posicion\": \"DELANTERO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combinar categoría, posición y página",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos?categoria=SENIOR&posicion=DELANTERO&pagina=0&tamanio=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "SENIOR"
+                },
+                {
+                  "key": "posicion",
+                  "value": "DELANTERO"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamanio",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se cumplen ambos filtros\", () => {",
+                  "  const equipos = pm.response.json().elementos;",
+                  "  pm.expect(equipos.length).to.be.within(1, 2);",
+                  "  pm.expect(equipos.every(e => e.categoria === \"SENIOR\" && e.jugadores.some(j => j.posicion === \"DELANTERO\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar los datos del jugador",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nora editada\",\n  \"dorsal\": 7,\n  \"posicion\": \"DELANTERO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Misma identidad y nombre actualizado\", () => {",
+                  "  const jugador = pm.response.json().jugadores[0];",
+                  "  pm.expect(jugador.id).to.equal(pm.collectionVariables.get(\"jugadorId\"));",
+                  "  pm.expect(jugador.nombre).to.equal(\"Nora editada\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retirar el jugador",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El equipo devuelve la plantilla vacía\", () => {",
+                  "  pm.expect(pm.response.json().jugadores).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar un jugador ausente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 404\", () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(404);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar el equipo creado en esta carpeta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{limpiezaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{limpiezaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"limpiezaId\", pm.collectionVariables.get(\"equipoId\") || \"sin-id-de-prueba\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Sin cuerpo tras eliminar\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "  pm.collectionVariables.unset(\"equipoId\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Estadísticas",
+      "description": "Requiere el cambio de estadísticas y las altas anteriores. En Compass, abre el subdocumento estadisticas del jugador.",
+      "item": [
+        {
+          "name": "Crear equipo de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos"
+              ]
+            },
+            "description": "Se usa un nombre nuevo cada vez. El ID devuelto se conserva para el resto de esta carpeta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{equipoIdNombre}}\",\n  \"categoria\": \"SENIOR\",\n  \"sedeId\": \"CENTRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"equipoId\");",
+                  "pm.collectionVariables.unset(\"jugadorId\");",
+                  "pm.collectionVariables.unset(\"antesDelConflicto\");",
+                  "pm.collectionVariables.set(\"equipoIdNombre\", \"PM Equipo \" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Devuelve el nuevo equipo y su ubicación\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  pm.expect(equipo.id).to.match(/^[a-f0-9]{24}$/);",
+                  "  pm.expect(equipo.nombre).to.equal(pm.collectionVariables.get(\"equipoIdNombre\"));",
+                  "  pm.expect(equipo.jugadores).to.deep.equal([]);",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id);",
+                  "  pm.collectionVariables.set(\"equipoId\", equipo.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Añadir una delantera",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nora Pérez\",\n  \"dorsal\": 7,\n  \"posicion\": \"DELANTERO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 201\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Jugador embebido y Location\", () => {",
+                  "  const equipo = pm.response.json();",
+                  "  const jugador = equipo.jugadores.find(j => j.dorsal === 7);",
+                  "  pm.expect(jugador).to.include({nombre: \"Nora Pérez\", posicion: \"DELANTERO\", disponible: true});",
+                  "  pm.expect(jugador.estadisticas).to.deep.equal({partidos: 0, goles: 0, asistencias: 0});",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/equipos/\" + equipo.id + \"/jugadores/\" + jugador.id);",
+                  "  pm.collectionVariables.set(\"jugadorId\", jugador.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sumar un partido, dos goles y una asistencia",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}/estadisticas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}",
+                "estadisticas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"goles\": 2,\n  \"asistencias\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Los tres contadores se actualizan juntos\", () => {",
+                  "  pm.expect(pm.response.json().jugadores[0].estadisticas).to.deep.equal({partidos: 1, goles: 2, asistencias: 1});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar una asistencia negativa",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}/estadisticas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}",
+                "estadisticas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"goles\": 2,\n  \"asistencias\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar un contador omitido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}/estadisticas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}",
+                "estadisticas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"goles\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 400\", () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error JSON con estado, mensaje y ruta\", () => {",
+                  "  const error = pm.response.json();",
+                  "  pm.expect(error.estado).to.equal(400);",
+                  "  pm.expect(error.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(error.ruta).to.match(/^\\/api\\//);",
+                  "  pm.expect(error.instante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer los valores persistidos del jugador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{equipoId}}/jugadores/{{jugadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{equipoId}}",
+                "jugadores",
+                "{{jugadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 200\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La entrada inválida conserva las estadísticas\", () => {",
+                  "  pm.expect(pm.response.json().estadisticas).to.deep.equal({partidos: 1, goles: 2, asistencias: 1});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar el equipo creado en esta carpeta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/equipos/{{limpiezaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipos",
+                "{{limpiezaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"limpiezaId\", pm.collectionVariables.get(\"equipoId\") || \"sin-id-de-prueba\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado 204\", () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Sin cuerpo tras eliminar\", () => {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "  pm.collectionVariables.unset(\"equipoId\");",
+                  "});"
                 ]
               }
             }

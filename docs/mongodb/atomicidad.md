@@ -65,7 +65,7 @@ Si otra aplicación necesitara cambiar varios agregados de forma indivisible, ha
 
 ## Respuestas y causas técnicas
 
-Los errores conservan el contrato REST explicado en [Firestore](../firestore/rest.md). En este proyecto, una entrada inválida produce `400`, un equipo o jugador inexistente `404`, un dorsal ocupado o versión obsoleta `409`, y un fallo inesperado del almacenamiento `500`.
+Los errores conservan el contrato REST explicado en [HTTP y REST](rest.md). En este proyecto, una entrada inválida produce `400`, un equipo o jugador inexistente `404`, un dorsal ocupado o versión obsoleta `409`, y un fallo inesperado del almacenamiento `500`.
 
 Un nombre de equipo repetido se protege también mediante un índice único y debe traducirse a un conflicto comprensible. El stack trace y la causa del driver permanecen en el logging del servidor; la respuesta pública no incluye detalles de conexión ni credenciales.
 

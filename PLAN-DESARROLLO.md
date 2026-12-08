@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | 1 | UT5 · JDBC | `docs/jdbc/` | Tema completo, proyecto guiado incremental, práctica final Base/Aplicación/Reto avanzado, solución, Ampliación y repaso pendiente |
 | 2 | UT6 · Cloud Firestore | `docs/firestore/` | Ídem, con Cloud Firestore real, consola e interfaz preparada |
-| 3 | UT7 · MongoDB | `docs/mongodb/` | Ídem, reaprovechando conocimientos Spring/REST |
+| 3 | UT7 · MongoDB | `docs/mongodb/` | Ídem, con API REST Spring Boot y colección Postman comprobada |
 | 4 | UT1 · Ficheros | `docs/ficheros/` | Revisión y sustitución gradual del material histórico según el índice nuevo |
 | 5 | UT2 · Hibernate | `docs/hibernate/` | Tema completo con relaciones 1:1, 1:N, M:N, transacciones y HQL básico |
 | 6 | UT3 · Spring | `docs/spring/` | Tema completo de componentes y Spring Data JPA |
@@ -70,3 +70,8 @@ Todas las interfaces serán **JavaFX o web preparadas**, sin trabajo de frontend
 ## 7. Publicación y revisión humana
 
 **El docente autoriza expresamente** que Minion desarrolle, confirme y publique iterativamente **directamente en `main`** mediante GitHub Pages: el sitio no está todavía en uso. Cada hito debe ser íntegro y validado; mientras se construye, mostrar «En construcción» en temas pendientes. El docente revisará la web final directamente, sin aprobar cada commit. La difusión mediante Moodle o la declaración pedagógica de «curso terminado» siguen sujetas a su revisión humana.
+
+
+### Revisión conjunta de Firestore y MongoDB
+
+La revisión de ambos temas se entrega en commits locales y una vista previa común. Para esta entrega, el visto bueno docente debe preceder al push a `main` y al despliegue. Tras el push, comprobar GitHub Actions y ejecutar `scripts/check_published_site.py --topic firestore --topic mongodb`. Las verificaciones ordinarias no usan credenciales de Cloud Firestore. La integración cloud se ejecuta explícitamente con un proyecto de pruebas autorizado.

@@ -1,3 +1,5 @@
 package es.mjsplayground.acda.mongodb.liga.model.entity;
 
-public record Aportacion(String jugadorId, int goles, int asistencias) {}
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public record Aportacion(String jugadorId, @JsonProperty(required = true) int goles, @JsonProperty(required = true) int asistencias) {}

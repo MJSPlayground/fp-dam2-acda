@@ -36,15 +36,13 @@ Este archivo recoge **capturas auténticas, GIF y otros recursos visuales** que 
 - **Alt/pie:** «Documento de equipo con jugadores y estadísticas embebidos y referencia a la sede en MongoDB Compass».
 - **Estado:** pendiente de captura desde las herramientas del aula. Las pruebas automatizadas utilizan MongoDB real y navegador; no representan una comprobación visual de Compass ni de IntelliJ.
 
-### [Opcional · Pendiente] Firestore: dos configuraciones Run y colección Postman
+### [Opcional · Pendiente] Firestore: reserva persistida
 
-- **Páginas:** `docs/firestore/proyecto.md`, «Arranque desde IntelliJ» e «Importar la colección Postman».
-- **Objetivo:** reconocer que el emulador y la aplicación son dos procesos distintos; importar la colección preparada sin crear peticiones manualmente.
-- **Pasos:** abrir `reservas-guiado-solucion.zip` como Maven, ejecutar `config.Emulador.main` y mantenerlo activo en 8085; ejecutar `ReservasApplication.main` y abrir localhost:8080. Importar `postman/reservas.postman_collection.json` y mostrar una petición CRUD con su respuesta JSON. No mostrar credenciales ni una consola cloud privada.
-- **Herramientas:** IntelliJ IDEA y Postman; registrar las versiones exactas de aula.
-- **Destinos:** `docs/assets/capturas/firestore/intellij-emulador-aplicacion.webp` y `docs/assets/capturas/firestore/postman-reserva.webp`.
-- **Alt/pies:** «Configuraciones separadas de emulador y aplicación de reservas en IntelliJ»; «Colección preparada de reservas y respuesta de creación en Postman».
-- **Estado:** pendiente de captura dentro de las herramientas del aula; instrucciones textuales y colección importable disponibles. La validación automatizada utiliza el emulador real, Chromium y Newman, sin simular capturas de estas herramientas.
+- **Páginas:** `docs/firestore/proyecto.md`, comprobación del primer guardado.
+- **Objetivo:** relacionar una fila de la aplicación con su documento en la consola.
+- **Pasos:** abrir la solución del guiado, configurar el proyecto de pruebas, ejecutar `ReservasApplication.main`, crear una reserva ficticia y recuperar el documento. Recortar IDs del proyecto, cuentas, rutas privadas y paneles ajenos.
+- **Capturas:** aplicación y vista de campos de un documento. Guardar en `docs/assets/capturas/firestore/` al disponer de una comprobación autorizada.
+- **Alt/pie:** «Reserva ficticia en la agenda» y «Campos de la misma reserva en Cloud Firestore».
 
 ### [Opcional · Pendiente] JDBC: importar y arrancar desde IntelliJ
 

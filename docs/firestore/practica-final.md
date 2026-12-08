@@ -1,82 +1,60 @@
-﻿# Ampliación del sistema de reservas
+# Ampliación del sistema de reservas
 
-El centro ya puede registrar, consultar, modificar y borrar reservas. Ahora necesita conservar las cancelaciones, informar de la disponibilidad y evitar que una misma persona concentre la agenda. Amplía el mismo sistema manteniendo las funciones anteriores.
+El centro ya puede registrar, consultar, modificar y borrar reservas. Ahora necesita conservar las cancelaciones, saber si queda sitio en la agenda y repartir el uso entre distintas personas. Amplía la misma aplicación sin perder el comportamiento comprobado en el guiado.
 
 ## Preparación
 
 [Descargar proyecto inicial](/fp-dam2-acda/descargas/codigo/reservas-final-inicial.zip){ .md-button .md-button--primary download="reservas-final-inicial.zip" }
 
-Abre la carpeta Maven en IntelliJ y sigue el [arranque del proyecto guiado](proyecto.md#arranque-desde-intellij): primero `config.Emulador.main`, después `ReservasApplication.main`. El frontend incorpora los controles de las funciones nuevas; no debes modificarlo. El backend del guiado se entrega resuelto para que puedas partir de él, aunque tus etapas anteriores hayan quedado incompletas.
+El inicial incluye la solución del guiado y los nuevos controles de la agenda. Extrae el ZIP, abre la carpeta con `pom.xml` y sigue el [arranque desde IntelliJ](configuracion.md#arrancar-desde-intellij). Detén la variante guiada antes de iniciar la final. Trabaja con datos ficticios. Elige fechas o responsables de prueba que puedas reconocer y elimina únicamente los documentos que hayas creado para comprobar cada escenario. Realiza las operaciones de agenda desde la variante final para que se apliquen sus reglas.
 
-No conectes la práctica a un proyecto cloud con datos reales. Para repetir escenarios utiliza los identificadores creados por la colección Postman y su limpieza final, sin borrar reservas ajenas. Consulta el README de la descarga para conocer el ciclo de vida de los datos del emulador.
+## Base. Conservar cancelaciones y encontrarlas
 
-## Base: conservar las cancelaciones y encontrarlas
+Recepción necesita cancelar una reserva conservando su identificador, sus datos y el motivo. El formulario admite hasta 120 caracteres. La aplicación retira los espacios exteriores y exige que quede un motivo. La reserva queda `CANCELADA`. Si se intenta cancelar otra vez, se conserva el primer motivo. Si la reserva no existe o el motivo es inválido, la aplicación explica el problema.
 
-La recepción necesita cancelar una reserva sin perder sus datos. Debe constar un motivo de entre 1 y 120 caracteres, sin contar espacios exteriores. Un texto vacío no es una explicación válida. La cancelación conserva el mismo identificador y deja el estado `CANCELADA`.
+Una reserva cancelada puede encontrarse en el listado y eliminarse. Una edición normal de una cancelada debe rechazarse y conservar sus datos. El listado permite combinar los filtros originales con estado y responsable. Los estados permitidos son `ACTIVA` y `CANCELADA`. La búsqueda por responsable es exacta y distingue mayúsculas: `Recepción` y `recepción` son valores diferentes. Un filtro válido sin coincidencias muestra una lista vacía.
 
-Repetir una petición de cancelación sobre esa misma reserva no debe cambiar el primer motivo ni crear otro registro. La respuesta sigue mostrando la reserva cancelada. Intentar cancelar una reserva inexistente produce `404`; un motivo inválido produce `400`.
+**Comprobación en pantalla y en Firestore**
 
-Una reserva cancelada puede consultarse y borrarse, pero no se modifica como si siguiera activa ni se reactiva mediante la edición ordinaria: esa petición se rechaza con `409`.
+1. Crea una reserva de SALA-A para la fecha elegida con responsable `Recepción`. En su fila, pulsa **Cancelar**. Confirma con `Cambio de actividad`.
+2. Filtra por **CANCELADA** y responsable `Recepción`. Debe aparecer la fila cancelada. Escribe `recepción`: esa fila desaparece del listado.
+3. En la fila cancelada, vuelve a pulsar **Cancelar** e introduce un segundo motivo. Comprueba en la consola que `motivoCancelacion` conserva `Cambio de actividad`. Intenta editar la reserva y verifica que tras el rechazo mantiene su estado, horario e ID.
+4. Reinicia Java, vuelve a aplicar el filtro inicial y confirma la fila. El motivo original debe seguir en el mismo documento.
 
-El listado permite combinar sus filtros anteriores con estado y responsable. Los únicos estados aceptados son `ACTIVA` y `CANCELADA`; un valor distinto produce `400`. La búsqueda por responsable es exacta y distingue mayúsculas: `Recepción` y `recepción` son filtros diferentes. Un resultado sin coincidencias es una lista vacía, no un error.
+## Aplicación. Consultar disponibilidad y evitar conflictos
 
-La colección preparada incorpora `PATCH /api/reservas/{id}/cancelacion` con cuerpo `{"motivo":"Cambio de actividad"}` y consultas de listado. Comprueba una cancelación válida, una repetida con otro motivo, una inexistente y un listado de canceladas. El motivo original debe seguir disponible tras reiniciar el backend mientras el emulador conserve los datos.
+Una sala no puede tener dos reservas activas que ocupen parte del mismo horario en la misma fecha. Las canceladas liberan sus horas. Las salas y los días tienen agendas independientes. Dos actividades consecutivas pueden compartir el extremo del intervalo: 10:00–12:00 y 12:00–13:00 son compatibles.
 
-## Aplicación: consultar disponibilidad y evitar ocupaciones incompatibles
+La opción **Consultar disponibilidad** informa si la sala está libre para la fecha y franja indicadas. Los datos inválidos deben producir un aviso. Al guardar una reserva nueva o editar una existente se vuelve a comprobar la compatibilidad. Una reserva no choca consigo misma cuando se edita; si se mueve encima de otra, la aplicación debe rechazar ese cambio y conservar sus datos anteriores. Ante dos guardados simultáneos para el mismo hueco, como máximo uno puede quedar confirmado.
 
-Una sala no puede tener dos reservas activas que ocupen parte del mismo horario en la misma fecha. Las canceladas liberan su horario. Los espacios diferentes y los días distintos tienen agendas independientes.
+**Comprobación en pantalla y en Firestore**
 
-Dos actividades consecutivas son compatibles: una de 10:00 a 12:00 y otra de 12:00 a 13:00. En cambio, una actividad de 11:00 a 13:00 no cabe en esa sala si sigue activa la primera.
+1. Crea una reserva de SALA-A de 10 a 12 y consulta la disponibilidad de esa franja. Debe aparecer «El espacio está ocupado en ese horario».
+2. Intenta otra de 11 a 13. El formulario debe mostrar el conflicto y la consola debe conservar un solo documento para esas dos propuestas. A continuación crea una de 12 a 13 y comprueba que sí aparece. Prueba también la misma franja en SALA-B y en otro día.
+3. Edita la reserva de 12 a 13 para moverla a las 11. Debe rechazarse. Abre otra vez el editor y verifica el horario anterior.
+4. Cancela la primera reserva y vuelve a consultar su franja de 10 a 12. Debe aparecer «Espacio disponible». Reinicia Java, consulta otra vez y comprueba en la consola que la reserva cancelada sigue guardada y la adyacente conserva su horario.
 
-El sistema ofrece una consulta de disponibilidad indicando espacio, fecha, inicio y fin. La respuesta contiene `disponible: true` o `disponible: false`. Los datos inválidos se rechazan igual que en una reserva; no se interpretan como «sala libre».
+Consultar disponibilidad no aparta la sala. Conserva la coordinación de guardado preparada en el inicial: el servicio decide las reglas de agenda y la escritura debe confirmarse junto con esa comprobación. Dos ejecuciones sucesivas desde el navegador no bastan para verificar la concurrencia.
 
-Tanto el alta como la modificación deben comprobar la compatibilidad. Una reserva existente no debe chocar consigo misma al editarse, pero moverla sobre otra actividad activa se rechaza con `409`. El rechazo conserva íntegramente sus valores anteriores.
+## Reto avanzado. Repartir el cupo y recorrer páginas
 
-Comprueba este recorrido con una misma sala y fecha:
+Una persona puede tener como máximo **dos reservas activas por día**, sumando todas las salas. Las canceladas no ocupan plaza. Para el cupo, ignora los espacios exteriores y las diferencias de mayúsculas: `Coordinación` y `coordinación` cuentan como la misma persona. El filtro por responsable de Base conserva su significado exacto.
 
-1. Crea una reserva de 10 a 12: consulta esa franja y observa que está ocupada.
-2. Intenta otra de 11 a 13: debe rechazarse y no aparecer en el listado.
-3. Crea otra de 12 a 13: debe admitirse.
-4. Cancela la primera: la franja de 10 a 12 vuelve a estar disponible.
-5. Intenta modificar la reserva de 12 a 13 sobre una tercera reserva incompatible: la edición fallida no debe alterar su horario anterior.
+Editar una reserva activa no la cuenta dos veces. Si al editar cambia el responsable o la fecha, debe respetarse el cupo de destino. Una tercera reserva incompatible debe rechazarse sin modificar los datos. Cancelar una reserva libera una plaza.
 
-Una consulta de disponibilidad informa del estado en ese momento; no aparta la sala ni garantiza que siga libre hasta una creación futura. La decisión definitiva se toma al guardar.
+La recepción también necesita recorrer **todas** las reservas por páginas de 1 a 20 filas, en orden ascendente de ID. La vista paginada es independiente de los filtros del listado. **Siguiente página** debe continuar sin repetir la última fila y deshabilitarse cuando no queden más resultados. Si el documento que marcaba la posición se elimina entre páginas, la continuación debe servir igualmente. La aplicación debe rechazar tamaños fuera del intervalo y cursores con formato inválido.
 
-## Reto avanzado: reparto de agenda y consulta por páginas
+**Comprobación en pantalla y en Firestore**
 
-Para repartir oportunidades de uso, una persona solo puede mantener **dos reservas activas por día**, sumando todos los espacios. Las canceladas no cuentan. Para esta regla, los espacios exteriores se ignoran y las mayúsculas no distinguen personas: `Coordinación` y `coordinación` deben compartir el mismo cupo.
+1. En un mismo día crea dos reservas compatibles para `Coordinación` en salas distintas. Intenta una tercera para ` coordinación `. Debe rechazarse aunque la sala esté libre. Prueba también cambiar el responsable de una reserva existente al de la persona que ya tiene dos, y comprueba que el rechazo conserva el responsable anterior.
+2. Cancela una de las reservas de `Coordinación` y vuelve a intentar la tercera. Ahora debe guardarse. En la consola identifica las dos activas y la cancelada. Reinicia Java y usa los filtros para volver a ver el mismo conjunto.
+3. Con al menos tres filas, escribe **2** en **Reservas por página** y pulsa **Primera página**. Comprueba que aparecen dos filas. Pulsa **Siguiente página**, verifica que no se repiten y recorre las demás hasta que el botón quede deshabilitado. Contrasta los IDs en la consola. Con 0 o 21 debe aparecer un aviso. Con los datos sin cambios, tras reiniciar Java **Primera página** vuelve a mostrar las mismas dos filas.
 
-Con dos reservas activas de esa persona en una fecha, intentar una tercera produce `409` sin añadir datos. Cancelar una libera una plaza. Editar una reserva existente no debe contarla dos veces, y cambiar responsable o fecha exige respetar el cupo de destino. Una reserva de otra persona o de otro día no consume ese límite.
+## Revisar el resultado
 
-La recepción necesita además recorrer la colección por páginas de entre 1 y 20 reservas. Cada respuesta contiene `elementos` y `siguienteCursor`; el cursor es nulo cuando no quedan más resultados. Deben aparecer en orden ascendente y estable de identificador. Repetir una página sobre datos sin cambios conserva sus elementos y orden.
+El backend conserva la validación del guiado, las listas y mapas, y el CRUD anterior. Revisa los TODO de servicio y repositorio de cada nivel. La interfaz y el adaptador están preparados. Mantén en el servicio las reglas de cancelación, disponibilidad y cupo. Los filtros y la paginación deben usar [las consultas de Firestore](consultas.md); comprueba los índices si combinas condiciones con un mínimo de asistentes.
 
-El cursor entregado permite pedir la continuación sin repetir el último elemento. Los límites inválidos y los cursores con formato no permitido producen `400`. Si el identificador que marca la posición dejó de existir, sigue sirviendo como posición del orden; no se exige que exista una reserva con ese ID. Este recorrido por páginas es independiente de los filtros del listado ordinario.
-
-La colección contiene las peticiones de `GET /api/reservas/pagina?limite=...&cursor=...`. Con al menos tres reservas y tamaño dos, la primera página debe ofrecer una continuación y la siguiente no debe repetir sus elementos. Repite con tamaño cero, 21 y un cursor mal formado.
-
-## Comprobar el sistema completo
-
-Desde la interfaz y la colección Postman, comprueba los casos correctos y sus rechazos. Las respuestas deben mantener el formato de [errores de la API](rest.md), sin filtrar detalles técnicos. Los fallos del almacenamiento se distinguen de un conflicto de agenda.
-
-El proyecto entrega infraestructura de coordinación para guardar una reserva junto con la comprobación de sus condiciones. Tu trabajo se concentra en las reglas de negocio y las nuevas operaciones del backend; no necesitas implementar el protocolo de transacciones Firestore estudiado en Ampliación. No sustituyas esa coordinación por una consulta seguida de una escritura independientes.
-
-Comprueba también el guiado: edición válida, listas y mapas, borrado y errores de capacidad o fecha. Una mejora no debe romper los contratos que ya utiliza el frontend. Las pruebas de servicio y API deben observar el estado posterior a un rechazo, además de su código HTTP.
-
-## Comprobaciones optativas por nivel
-
-En IntelliJ ejecuta `NivelesAprendizajeTest` desde `src/test/java/es/mjsplayground/acda/firestore/reservas`. Añade **VM options** `-Daprendizaje.nivel=base`; utiliza después `aplicacion` o `reto` cuando alcances esos requisitos. Mantén abierto el emulador. Sin opción no se ejecutan estas pruebas; `todos` corresponde al cierre de la práctica.
-
-| Nivel elegido | Preparación incluida y resultado que debes observar |
-| --- | --- |
-| `base` | Reserva activa; cancelación repetida conserva motivo, filtro exacto y edición de cancelada rechazada |
-| `aplicacion` | Dos horarios adyacentes; edición incompatible conserva datos; dos altas simultáneas confirman una sola |
-| `reto` | Persona escrita con distintas mayúsculas, cupo, cancelación y páginas cuyo cursor deja de existir |
-
-Los datos se crean en un proyecto `demo-niveles-...` exclusivo y se limpian al terminar. No necesitas crear otra colección manualmente, programar hilos ni manipular reservas de otra persona. Una prueba roja identifica el contrato que falta; no exige implementar los niveles posteriores para comprobar Base.
-
-La coordinación de la práctica ya recibe tres piezas: la reserva candidata, el ID anterior al editar y una función que comprueba la agenda leída. Revisa los puntos señalados en `crear` y `actualizar`: conservar únicamente la escritura del guiado no aplica automáticamente disponibilidad o cupo. El ayudante de transacción está resuelto; la función de reglas y las nuevas operaciones siguen siendo tu trabajo. El callback puede repetirse, por lo que no debe modificar estado externo ni enviar mensajes.
-
-Después de pasar un nivel, ejecuta también sus peticiones preparadas de Postman y el recorrido de la interfaz. El test de concurrencia comprueba una propiedad diferente de abrir dos pestañas y pulsar en momentos distintos: ya sincroniza los intentos y recupera el estado final.
+`NivelesAprendizajeTest` ofrece comprobaciones optativas en IntelliJ. Usa la configuración JUnit con credenciales del proyecto de prácticas y `ACDA_FIRESTORE_TEST_PROJECT` igual a `GOOGLE_CLOUD_PROJECT` para autorizar el acceso de la prueba real. Selecciona en **VM options** `-Daprendizaje.nivel=base`, `aplicacion` o `reto`, y `todos` cuando hayas terminado. Las pruebas utilizan documentos aislados. Incluyen comprobaciones que no se pueden hacer de forma fiable pulsando botones, como dos intentos concurrentes y la continuación tras retirar el documento que marcaba el cursor.
 
 ## Solución completa
 
@@ -84,4 +62,4 @@ Después de pasar un nivel, ejecuta también sus peticiones preparadas de Postma
 
 [Ver código, README y pruebas](https://github.com/MJSPlayground/fp-dam2-acda/tree/main/proyectos/firestore/final-solucion)
 
-La solución mantiene el frontend preparado y separa persistencia, reglas de agenda y controladores REST. La colección Postman de la descarga contiene las peticiones de los tres niveles.
+Compara cómo la solución valida la agenda antes de guardar y recupera una página de tamaño acotado. Repite al menos un rechazo y comprueba el estado persistido antes de eliminar los datos de prueba.

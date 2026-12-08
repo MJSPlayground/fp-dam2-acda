@@ -13,4 +13,10 @@ public record Reserva(
     List<String> equipo,
     Map<String, String> detalles,
     String estado,
-    String motivoCancelacion) {}
+    String motivoCancelacion) {
+  public Reserva conId(String nuevoId) {
+    return new Reserva(
+        nuevoId, espacio, fecha, inicio, fin, responsable, asistentes, equipo, detalles, estado,
+        motivoCancelacion);
+  }
+}

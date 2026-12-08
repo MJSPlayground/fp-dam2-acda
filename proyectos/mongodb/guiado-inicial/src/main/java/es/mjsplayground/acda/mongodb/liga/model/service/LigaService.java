@@ -70,14 +70,14 @@ public class LigaService {
 
   public Equipo crear(EquipoRequest r) {
     // TODO 3a: crear equipo con sede válida y plantilla vacía; guardar el agregado con su versión.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 3: implementar caso de uso con validaciones y guardado optimista");
   }
 
   public Equipo actualizar(String id, EquipoRequest r) {
     // TODO 3a: editar solo datos del equipo y conservar plantilla/versión; guardar el agregado con
     // su versión.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 3: implementar caso de uso con validaciones y guardado optimista");
   }
 
@@ -98,7 +98,11 @@ public class LigaService {
       throw new LigaException(400, "Jugador: nombre1–60, dorsal1–99 y posición válida");
   }
 
-  protected Jugador jugador(Equipo e, String id) {
+  public Jugador obtenerJugador(String equipoId, String jugadorId) {
+    return jugador(obtener(equipoId), jugadorId);
+  }
+
+  Jugador jugador(Equipo e, String id) {
     return e.jugadores().stream()
         .filter(j -> j.id().equals(id))
         .findFirst()
@@ -108,20 +112,20 @@ public class LigaService {
   public Equipo agregarJugador(String id, JugadorRequest r) {
     // TODO 3b: añadir jugador sin repetir dorsal ni superar la plantilla; guardar el agregado con
     // su versión.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 3: implementar caso de uso con validaciones y guardado optimista");
   }
 
   public Equipo editarJugador(String id, String jugadorId, JugadorRequest r) {
     // TODO 3b: editar datos personales conservando identidad y estadísticas; guardar el agregado
     // con su versión.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 3: implementar caso de uso con validaciones y guardado optimista");
   }
 
   public Equipo eliminarJugador(String id, String jugadorId) {
     // TODO 3b: retirar únicamente el jugador indicado; guardar el agregado con su versión.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 3: implementar caso de uso con validaciones y guardado optimista");
   }
 
@@ -133,7 +137,7 @@ public class LigaService {
   public Equipo sumarEstadisticas(String id, String jugadorId, EstadisticasRequest r) {
     // TODO 4: comprobar equipo/jugador e incrementos (0..20), delegar en el helper
     // EstadisticasRepository.sumar YA IMPLEMENTADO y convertir resultado nulo en conflicto.
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: 4: coordinar estadísticas desde el servicio");
   }
 }

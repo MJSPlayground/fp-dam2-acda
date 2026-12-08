@@ -8,7 +8,7 @@ Los ejemplos son fragmentos didácticos: suponen una variable `Firestore db` ini
 
 `db.collection("reservas")` representa la colección. `.document(id)` representa una ruta concreta: obtener esa referencia no consulta la red ni demuestra que exista un documento. La lectura real comienza con `get()`.
 
-El SDK devuelve una operación asíncrona. En una aplicación MVC sencilla, esperar con `.get()` permite obtener su resultado antes de contestar a la petición HTTP. El cliente Java de Firestore es una dependencia de servidor, no una clase JDBC:
+El SDK devuelve una operación asíncrona. En una aplicación MVC sencilla, esperar con `.get()` permite obtener su resultado antes de mostrarlo en pantalla. El cliente Java de Firestore es una dependencia de servidor, no una clase JDBC:
 
 ```java
 DocumentReference referencia = db.collection("reservas").document(id);
@@ -20,7 +20,7 @@ if (!documento.exists()) {
 return Optional.of(mapear(documento));
 ```
 
-Este fragmento corresponde al cuerpo de `FirestoreReservaRepository.obtener`, que devuelve `Optional<Reserva>`. `lectura` representa la operación iniciada y `documento` su resultado. `esperar` es la ayuda preparada; `mapear` se completa antes del CRUD. El servicio convertirá `Optional.empty()` en `ReservaException(404, ...)`, sin introducir HTTP en el repositorio. La [lectura de documentos](https://firebase.google.com/docs/firestore/query-data/get-data) distingue la ausencia de un documento de una lectura fallida. Una respuesta vacía no significa que la red haya fallado; un fallo de acceso no debe transformarse en una reserva inventada.
+Este fragmento corresponde al cuerpo de `FirestoreReservaRepository.obtener`, que devuelve `Optional<Reserva>`. `lectura` representa la operación iniciada y `documento` su resultado. `esperar` es la ayuda preparada; `mapear` se completa antes del CRUD. El servicio convertirá `Optional.empty()` en un aviso de reserva inexistente cuando el caso de uso lo requiera. La [lectura de documentos](https://firebase.google.com/docs/firestore/query-data/get-data) distingue la ausencia de un documento de una lectura fallida. Una respuesta vacía no significa que la red haya fallado; un fallo de acceso no debe transformarse en una reserva inventada.
 
 [`DocumentSnapshot`](https://cloud.google.com/java/docs/reference/google-cloud-firestore/latest/com.google.cloud.firestore.DocumentSnapshot) contiene los datos leídos y su ID. `getLong` puede convertir un valor numérico: no demuestra que el campo original fuese un entero. Para este contrato utiliza `get`, comprueba que recibes un `Long` y después convierte a `int`. `Math.toIntExact` rechaza un entero demasiado grande; un cast puede truncarlo.
 
@@ -48,7 +48,7 @@ Otra opción del SDK es mapear documentos a objetos mediante `toObject`. Requier
 
 El camino contrario es `datos(Reserva) → Map<String,Object>`. Las claves son los nombres que leerá `mapear`; los valores tienen tipos diferentes, por eso el mapa no es `Map<String,String>`. Empieza guardando `espacio` y `fecha` como textos, `inicio`, `fin` y `asistentes` como números, y continúa con lista y mapa. Incluye estado y motivo controlados por el servidor; el ID sigue siendo externo.
 
-Comprueba ambos sentidos con la fase `conversion` del [guiado](proyecto.md#como-comprobar-una-fase-sin-esperar-al-proyecto-completo). No necesitas escribir una reserva para descubrir que una clave está mal escrita o que has perdido una entrada de `detalles`.
+Comprueba ambos sentidos con la fase `conversion` del [guiado](proyecto.md#etapa-1-modelo-y-conversion). No necesitas escribir una reserva para descubrir que una clave está mal escrita o que has perdido una entrada de `detalles`.
 
 ## Crear un documento
 
@@ -66,29 +66,29 @@ campos.put("asistentes", 8);
 campos.put("equipo", List.of("proyector"));
 campos.put("detalles", Map.of("actividad", "Taller"));
 campos.put("estado", "ACTIVA");
-nueva.create(campos).get();
+campos.put("motivoCancelacion", "");
+esperar(nueva.create(campos));
 String idCreado = nueva.getId();
 ```
 
-`create` expresa que el documento no debe existir antes. `set` puede crear o reemplazar según sus opciones; `update` modifica campos de uno existente. La [referencia Java de DocumentReference](https://cloud.google.com/java/docs/reference/google-cloud-firestore/latest/com.google.cloud.firestore.DocumentReference) especifica sus contratos. Una API debe elegir una operación que corresponda a la intención del caso de uso, en lugar de convertir una actualización inexistente en alta accidental.
+`create` expresa que el documento no debe existir antes. `set` puede crear o reemplazar según sus opciones; `update` modifica campos de uno existente. La [referencia Java de DocumentReference](https://cloud.google.com/java/docs/reference/google-cloud-firestore/latest/com.google.cloud.firestore.DocumentReference) especifica sus contratos. Elige la operación según la intención del caso de uso. Por ejemplo, `update` evita que una edición cree por accidente un documento que ya se había borrado.
 
-El estado inicial lo decide el servicio. Copiar todos los campos recibidos por HTTP directamente a Firestore permitiría que un cliente introdujera propiedades internas no previstas. El DTO limita la entrada y el mapeo controla lo persistido.
+El servicio decide el estado inicial. El repositorio traduce a campos del documento la reserva construida por el servicio.
 
 ## Actualizar y borrar
 
-Actualizar una reserva exige comprobar primero el recurso y validar sus nuevos datos. Un `PUT` de la API representa sustituir los campos editables; no concede permiso para sobrescribir identidad, estado o metadatos internos por cualquier JSON.
+Al editar, el servicio recupera la reserva por su ID y valida los campos nuevos. Conserva su identidad, su estado y su motivo. El repositorio persiste el cambio sobre el mismo documento.
 
 En el SDK, actualizar un campo individual puede escribirse así:
 
 ```java
-db.collection("reservas").document(id)
-    .update("responsable", "Recepción")
-    .get();
+DocumentReference referencia = db.collection("reservas").document(id);
+esperar(referencia.update("responsable", "Recepción"));
 ```
 
 Este fragmento cambia solo `responsable`. Un mapa con `set` sin opciones de combinación podría reemplazar otros campos. La diferencia importa si queremos conservar listas, detalles o el estado de la reserva.
 
-Borrar utiliza `document(id).delete().get()`. Si el contrato HTTP exige `404` para un ID inexistente, el servicio debe imponer ese contrato: la operación de borrado del almacenamiento no necesariamente considera la ausencia un error. La [guía oficial de borrado](https://firebase.google.com/docs/firestore/manage-data/delete-data) también advierte que hay que gestionar las subcolecciones de forma expresa.
+Para borrar, pide `delete()` en la referencia y espera a que termine. El servicio comprueba la existencia cuando el caso de uso debe distinguir una reserva ausente: Firestore permite borrar un documento inexistente. La [guía oficial de borrado](https://firebase.google.com/docs/firestore/manage-data/delete-data) también advierte que hay que gestionar las subcolecciones de forma expresa.
 
 ## Reglas de negocio en el servicio
 
@@ -96,18 +96,22 @@ Una reserva debe referirse a un espacio conocido, tener una fecha válida y util
 
 `LocalDate.parse` interpreta una fecha ISO y rechaza días imposibles; comprobar solo que el texto tenga diez caracteres no detecta un 30 de febrero. `inicio` debe ser menor que `fin`: ambos extremos iguales no representan una actividad. El contrato del proyecto indica sus límites de horario y el catálogo de capacidades.
 
-El responsable necesita contenido real, no solo espacios. Las colecciones de equipo y detalles deben respetar los tipos y límites definidos en el modelo, para evitar documentos arbitrariamente grandes. La UI puede advertir de un campo vacío, pero una petición directa de Postman también tiene que pasar por las mismas reglas.
+El responsable necesita contenido real, no solo espacios. Las colecciones de equipo y detalles deben respetar los tipos y límites definidos en el modelo, para evitar documentos arbitrariamente grandes. La interfaz puede advertir de un campo vacío mientras escribes. El servicio aplica las mismas reglas antes de guardar aunque la entrada llegue por otro camino.
 
 El guiado cubre validación básica y CRUD. La detección de reservas incompatibles pertenece a la práctica final: no se presenta una simple alta válida como prueba de disponibilidad.
 
 ## Asincronía, excepciones y logging
 
-Una llamada que devuelve un futuro todavía no ha terminado de guardar. Devolver `201` antes de esperar a su resultado podría anunciar éxito aunque la escritura falle después. El repositorio debe esperar o componer la operación de manera que el servidor conozca su resultado antes de responder.
+Una llamada que devuelve un futuro todavía no ha terminado de guardar. Anunciar «Reserva guardada» antes de esperar al resultado podría ocultar un fallo de la escritura. El repositorio debe esperar o componer la operación de manera que el servidor conozca su resultado antes de responder.
 
-`.get()` puede lanzar `InterruptedException` y `ExecutionException`. Si se interrumpe la espera, restaura la marca del hilo y conserva la causa:
+El ayudante `esperar` utiliza una espera acotada. Si se agota, trata `TimeoutException`. Ante una interrupción, restaura la marca del hilo y conserva la causa. Si falla la operación, `ExecutionException` envuelve la causa que interesa diagnosticar:
 
 ```java
-catch (InterruptedException error) {
+try {
+    return operacion.get(10, TimeUnit.SECONDS);
+} catch (TimeoutException error) {
+    throw new PersistenciaException("La operación tardó demasiado", error);
+} catch (InterruptedException error) {
     Thread.currentThread().interrupt();
     throw new PersistenciaException("Se interrumpió el acceso a reservas", error);
 } catch (ExecutionException error) {
@@ -115,12 +119,12 @@ catch (InterruptedException error) {
 }
 ```
 
-El ejemplo supone una excepción propia que recibe mensaje y causa, como en [JDBC](../jdbc/repositorios.md). Se registra el detalle técnico con SLF4J/Log4j2; la respuesta REST muestra un mensaje comprensible y un código estable, sin exponer credenciales o stack traces.
+El ejemplo supone una excepción propia que recibe mensaje y causa, como en [JDBC](../jdbc/repositorios.md). El registro técnico permite diagnosticar el fallo y la pantalla muestra un mensaje comprensible. Las credenciales y los detalles internos se mantienen fuera de la interfaz.
 
-La espera síncrona mantiene sencillo el recorrido MVC, pero ocupa un hilo durante la operación. No hay que confundir una API asíncrona con una aplicación que nunca bloquea. En un servidor de mayor carga se estudian tiempos máximos, cancelación y composición sin añadir esa complejidad al primer CRUD.
+La espera ocupa un hilo. El plazo del ejemplo es ilustrativo y permite detectar que una operación tarda demasiado. Ante un fallo de escritura con resultado incierto, consulta los datos antes de repetir el guardado.
 
 ## Etapas del proyecto
 
-El [guiado](proyecto.md) divide el trabajo en **2a** (`datos`/`mapear`), **2b** (`crear`/`obtener`), **2c** (`actualizar`/`eliminar`) y **2d** (`listar`). Después, **3a–3b** coordina validación y persistencia en `ReservaService`. No hay que completar HTTP para comprobar el repositorio: las fases `conversion`, `repositorio` y `consultas` tienen entradas preparadas.
+El [guiado](proyecto.md) divide el trabajo en **2a** (`datos`/`mapear`), **2b** (`crear`/`obtener`), **2c** (`actualizar`/`eliminar`) y **2d** (`listar`). Después, **3a–3b** coordina validación y persistencia en `ReservaService`. La conversión se puede comprobar sin conectar a la base. Para verificar el CRUD, consulta los documentos en tu proyecto de prácticas.
 
-Comprueba alta con mapa y lista, lectura de la misma reserva, edición y borrado. Un ID inexistente debe distinguirse de un emulador apagado. Intenta asistentes por encima de capacidad, fecha imposible e intervalo invertido: no deben quedar documentos inválidos. Continúa con [consultas, índices y paginación](consultas.md).
+Comprueba alta con mapa y lista, lectura de la misma reserva, edición y borrado. Distingue un ID inexistente de un fallo de conexión a Firestore. Intenta asistentes por encima de capacidad, fecha imposible e intervalo invertido: no deben quedar documentos inválidos. Continúa con [consultas, índices y paginación](consultas.md).

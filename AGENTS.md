@@ -40,3 +40,8 @@ No ocultar desacuerdos técnicos o curriculares: registrarlos para revisión doc
 ## Revisión crítica
 
 Revisar la experiencia desde un alumno que empieza: explicar conceptos antes del código, guiar la importación/ejecución desde IntelliJ, enlazar conocimientos previos y hacer visible qué está resuelto, qué debe completar y cómo comprobarlo. Señalar errores o sobreingeniería con alternativas justificadas; respetar el alcance aprobado. Dejar cada entrega técnica lista para **revisión humana**, no declararla aprobada unilateralmente.
+
+
+### Revisión conjunta de Firestore y MongoDB
+
+La revisión de ambos temas se entrega en commits locales y una vista previa común. Para esta entrega, el visto bueno docente debe preceder al push a `main` y al despliegue. Tras el push, comprobar GitHub Actions y ejecutar `scripts/check_published_site.py --topic firestore --topic mongodb`. Las verificaciones ordinarias no usan credenciales de Cloud Firestore. La integración cloud se ejecuta explícitamente con un proyecto de pruebas autorizado.

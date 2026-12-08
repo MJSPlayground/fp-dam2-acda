@@ -3,7 +3,7 @@ import json
 from check_topic_ui import check_topic
 from test_project_packages import check_postman_urls, postman_requests
 
-PAGES = ("documentos", "configuracion", "persistencia", "consultas", "atomicidad", "proyecto", "practica-final", "repaso", "ampliacion")
+PAGES = ("rest", "documentos", "configuracion", "persistencia", "consultas", "atomicidad", "proyecto", "practica-final", "repaso", "ampliacion")
 
 
 def inspect_archive(archive, names, name):

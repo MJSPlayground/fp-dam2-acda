@@ -2,39 +2,31 @@ package es.mjsplayground.acda.firestore.reservas;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.google.cloud.firestore.Firestore;
 import es.mjsplayground.acda.firestore.reservas.api.ReservaRequest;
 import es.mjsplayground.acda.firestore.reservas.model.entity.Reserva;
+import es.mjsplayground.acda.firestore.reservas.model.repository.FirestoreReservaRepository;
 import es.mjsplayground.acda.firestore.reservas.model.service.*;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest
 @EnabledIfSystemProperty(named = "aprendizaje.nivel", matches = "base|aplicacion|reto|todos")
 class NivelesAprendizajeTest {
-  static final String PROYECTO = "demo-niveles-" + UUID.randomUUID().toString().substring(0, 8);
+  private CloudTestContext cloud;
+  private ReservaService servicio;
 
-  @DynamicPropertySource
-  static void entorno(DynamicPropertyRegistry r) {
-    r.add("reservas.firestore.modo", () -> "emulador");
-    r.add("reservas.firestore.proyecto", () -> PROYECTO);
+  @BeforeEach
+  void prepararDatosAislados() throws Exception {
+    cloud = new CloudTestContext();
+    servicio = new ReservaService(new FirestoreReservaRepository(cloud.reservas, cloud.agenda));
   }
-
-  @Autowired ReservaService servicio;
-  @Autowired Firestore db;
 
   @AfterEach
   void limpiarSoloDatosPropios() throws Exception {
-    assertTrue(PROYECTO.startsWith("demo-niveles-"));
-    assertEquals(PROYECTO, db.getOptions().getProjectId());
-    for (var doc : db.collection("reservas").get().get().getDocuments())
-      doc.getReference().delete().get();
+    if (cloud != null) {
+      cloud.close();
+    }
   }
 
   ReservaRequest r(String sala, int inicio, int fin, String persona) {
@@ -75,7 +67,7 @@ class NivelesAprendizajeTest {
                 ReservaException.class,
                 () -> servicio.actualizar(a.id(), r("SALA-A", 8, 9, "Recepción")))
             .estado());
-    assertEquals(List.of(cancelada), servicio.filtrar(null, null, null, "CANCELADA", "Recepción"));
+    assertEquals(List.of(cancelada), servicio.filtrar("SALA-A", a.fecha(), 1, "CANCELADA", "Recepción"));
     assertTrue(servicio.filtrar(null, null, null, "CANCELADA", "recepción").isEmpty());
     assertEquals(
         400,

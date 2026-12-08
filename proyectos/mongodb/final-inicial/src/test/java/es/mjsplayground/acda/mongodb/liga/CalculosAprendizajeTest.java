@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import es.mjsplayground.acda.mongodb.liga.model.entity.*;
 import es.mjsplayground.acda.mongodb.liga.model.repository.EquipoRepository;
+import es.mjsplayground.acda.mongodb.liga.model.service.CompeticionService;
 import es.mjsplayground.acda.mongodb.liga.model.service.LigaService;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class CalculosAprendizajeTest {
   @Test
   void todosLosDesempatesIncluidaLaIdentidad() {
     var repo = mock(EquipoRepository.class);
-    var servicio = new LigaService(repo, null, null);
+    var servicio = new CompeticionService(repo, new LigaService(repo, null, null));
     // Los nombres repetidos son entradas de una lectura simulada: no quitamos el índice único.
     when(repo.findAll())
         .thenReturn(
@@ -46,13 +47,13 @@ class CalculosAprendizajeTest {
                 equipo(5, "A", 3, 1)));
     assertEquals(
         List.of(id(5), id(6), id(4), id(3), id(2), id(1)),
-        servicio.clasificacion().stream().map(LigaService.Clasificacion::equipoId).toList());
+        servicio.clasificacion().stream().map(CompeticionService.Clasificacion::equipoId).toList());
   }
 
   @Test
   void ultimosCincoPorFechaEIdNoPorOrdenDeInsercion() {
     var repo = mock(EquipoRepository.class);
-    var servicio = new LigaService(repo, null, null);
+    var servicio = new CompeticionService(repo, new LigaService(repo, null, null));
     List<Jornada> jornadas =
         List.of(
             new Jornada("f", "2044-01-05", "R", 1, 0, List.of()),

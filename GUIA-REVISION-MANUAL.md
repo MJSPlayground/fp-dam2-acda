@@ -231,7 +231,6 @@ Las mismas alternativas Wrapper de Spring activan esas clases en JDBC. Las soluc
 - [Configuración y acceso seguro](https://mjsplayground.github.io/fp-dam2-acda/firestore/configuracion/) — [fuente](docs/firestore/configuracion.md).
 - [Persistencia y reglas de reserva](https://mjsplayground.github.io/fp-dam2-acda/firestore/persistencia/) — [fuente](docs/firestore/persistencia.md).
 - [Consultas, índices y paginación](https://mjsplayground.github.io/fp-dam2-acda/firestore/consultas/) — [fuente](docs/firestore/consultas.md).
-- [HTTP, REST y respuestas de la API](https://mjsplayground.github.io/fp-dam2-acda/firestore/rest/) — [fuente](docs/firestore/rest.md).
 - [Proyecto guiado: reservas de espacios](https://mjsplayground.github.io/fp-dam2-acda/firestore/proyecto/) — [fuente](docs/firestore/proyecto.md).
 - [Ampliación del sistema de reservas](https://mjsplayground.github.io/fp-dam2-acda/firestore/practica-final/) — [fuente](docs/firestore/practica-final.md).
 - [Prácticas de repaso](https://mjsplayground.github.io/fp-dam2-acda/firestore/repaso/) — [fuente](docs/firestore/repaso.md).
@@ -244,41 +243,37 @@ Las mismas alternativas Wrapper de Spring activan esas clases en JDBC. Las soluc
 - [Práctica final inicial](https://mjsplayground.github.io/fp-dam2-acda/descargas/codigo/reservas-final-inicial.zip) — [README](proyectos/firestore/final-inicial/README.md).
 - [Práctica final solución](https://mjsplayground.github.io/fp-dam2-acda/descargas/codigo/reservas-final-solucion.zip) — [README](proyectos/firestore/final-solucion/README.md).
 
-### Arranque y configuración
+### Recorrido con un proyecto Cloud Firestore autorizado
 
-Clase: `es.mjsplayground.acda.firestore.reservas.ReservasApplication.main`. config.Emulador.main primero en8085; proyecto demo-acda-reservas, sin claves. HTTP 8080. Las dependencias exactas siguen fijadas en el POM; no sustituirlas para esta revisión. La interfaz está preparada en las cuatro variantes.
+Usa un proyecto exclusivo de pruebas, Firestore Standard, reglas de cliente cerradas y datos ficticios. Crea los índices indicados en el tema y espera a que estén activos. Configura `GOOGLE_CLOUD_PROJECT` y ADC en IntelliJ según [Configuración y acceso seguro](docs/firestore/configuracion.md). Ejecuta `ReservasApplication.main` y abre `http://localhost:8080`. Repite con las cuatro descargas, deteniendo el proceso anterior antes de arrancar la siguiente.
 
-### Datos y restablecimiento seguro
-
-Emulador oficial8085, proyecto demo-acda-reservas, sin claves privadas. Sus datos se pierden al detenerlo salvo exportación explícita; no reiniciarlo como arreglo de un TODO. Para repetir manualmente elimina sólo tus reservas de revisión desde la UI/API, o arranca un emulador vacío cuando hayas conservado tu trabajo. Las pruebas por fases usan proyectos demo-fase-UUID/demo-niveles-UUID separados y no necesitan limpiar la colección de la aplicación.
-
-Importa `postman/reservas.postman_collection.json`. Selecciona carpeta00 Primer contacto HTTP antes de los TODO: devuelve los recursos preparados y comunica501 para lo pendiente. Después sigue las carpetas por fase y modifica sólo baseUrl, IDs y datos indicados. En soluciones el recorrido completo crea/consulta/edita/borra; guarda IDs automáticamente. No construir peticiones a mano ni cambiar frontend.
-
-### Casos y resultados observables
-
-| Recorrido | Datos y resultado |
+| Recorrido | Datos y resultado observable |
 | --- | --- |
-| Guiado | SALA-A,2027-02-15,10–12, responsableCoordinación,8 asistentes; equipo ["Proyector, HD"], detalles {"actividad":"Taller","contacto":"Recepción"}. Alta201+Location; GET conserva todo. |
-| Edición de sólo responsable | Conserva mapa/lista;13 asistentes enSALA-A→400 sin cambios. DELETE204 y posteriorGET404. |
-| Conversión de documento incompatible | Prueba preparada con inicio9.5 rechaza el documento; no trunca a9. Long fuera de int también se rechaza con causa conservada. No introducir corrupción manual en la colección de trabajo. |
-| Final Base: cancelar con Cambio y repetir con Otro | Mismo ID y primer motivo; vacío/121 caracteres→400, IDinexistente→404, editar cancelada→409. |
-| Final Aplicación: misma sala/día10–12,11–13,12–13 | Primera aceptada, solapada rechazada, adyacente aceptada; cancelar libera la primera franja. |
-| Final Reto: dos activas de Coordinación/coordinación en el mismo día | Sumando salas se alcanza cupo; tercera→409; cancelar libera cupo. |
-| Paginación: tres documentos/tamaño2 | Continuación sin repetir; eliminar el ID que sirvió de cursor no invalida su posición. Tamaño0/21 y cursor../x→400. |
+| Guiado | SALA-A, 10–12, 8 asistentes y un responsable ficticio. Da de alta, consulta, edita y borra. Al reiniciar comprueba en pantalla y en consola que los documentos coinciden. |
+| Validación | Excede la capacidad, invierte el horario y solicita un rango de fechas inválido. La interfaz debe avisar y la consola conservar los datos válidos. |
+| Base | Cancela dos veces con distinto motivo. Conserva el ID y el primer motivo. Consulta ambas vistas de estado y comprueba la cancelación en consola. |
+| Aplicación | Crea franjas 10–12, 11–13 y 12–13 en la misma sala y día. Rechaza la segunda y conserva las otras dos. Tras cancelar la primera vuelve a comprobar disponibilidad. |
+| Reto | Intenta una tercera reserva activa del mismo responsable el mismo día, incluso variando mayúsculas. Comprueba el cupo, la liberación al cancelar y una página de tamaño dos seguida de la siguiente sin duplicados. |
+| Concurrencia | Ejecuta el caso preparado del proyecto final con dos altas incompatibles sobre la misma agenda. Comprueba una sola alta y la causa del rechazo. |
 
-### Pruebas preparadas
+Para repetir, elimina exclusivamente los datos ficticios de esa ejecución en el proyecto de revisión. La automatización ordinaria ejecuta las comprobaciones sin credenciales. La prueba cloud es explícita y requiere autorización para utilizar ese proyecto.
 
-`FasesAprendizajeTest` con `-Daprendizaje.fase=conversion`, alta-lectura, repositorio, consultas, servicio o rest; todas activa todos. Alta-lectura no depende de implementar antes eliminar: su fixture limpia mediante SDK preparado. `NivelesAprendizajeTest`, `-Daprendizaje.nivel=base`,aplicacion,reto o todos. Las fases que usan SDK necesitan emulador. Los mecanismos de conflicto/concurrencia están escritos y no requieren inventar fallos de almacenamiento.
+### Repetir las pruebas cloud
 
-Las suites históricas del emulador se activan aparte con qa.emulador=true; los scripts de CI activan también fases/niveles en soluciones. Colecciones probadas con Newman: starter carpeta00 trespeticiones/tresaserciones; guiado16/23; final33/52. El número depende del recorrido elegido, no indica que el starter ya resuelva sus fases.
+1. Configura `GOOGLE_CLOUD_PROJECT` y `ACDA_FIRESTORE_TEST_PROJECT` con el mismo ID del proyecto de revisión autorizado. Utiliza ADC o configura en tu entorno la ruta externa de la clave según el manual de conexión. Espera a que estén disponibles los índices de ambas prácticas.
+2. En `proyectos/firestore/guiado-solucion`, ejecuta `mvnw.cmd "-Daprendizaje.fase=todas" test`. En `final-solucion` ejecuta `mvnw.cmd "-Daprendizaje.nivel=todos" test`. Las pruebas crean sus propias subcolecciones y eliminan sus documentos al terminar. En Linux, usa `sh mvnw`.
+3. Arranca cada variante en el mismo proyecto autorizado. Desde la raíz ejecuta `python scripts/check_firestore_app.py --cloud --label guiado-solucion`; sustituye la etiqueta por `guiado-inicial`, `final-inicial` o `final-solucion` según el proceso que esté activo. El inicial del guiado comprueba el estado pendiente; el final inicial permite comprobar el comportamiento heredado. Para el final resuelto se incluyen disponibilidad, cancelación, filtros y paginación.
+4. Reinicia manualmente el backend entre guardar y recuperar; compara los campos con el documento de la consola. La automatización se complementa con esta comprobación de persistencia visible y con la revisión de IAM y reglas cerradas.
 
-**Revisión humana:** importación visual de Postman y Run de emulador/aplicación en IntelliJ. IAM, credenciales e índices remotos requieren un proyecto cloud real; no están validados por el emulador. La API local no se expone a Internet como parte de esta revisión.
+Para la comprobación aislada ejecuta `python scripts/check_firestore_app.py --local`. Chromium carga los recursos de las cuatro aplicaciones y recibe respuestas controladas en el navegador.
+
 
 ## MongoDB — equipos y competición
 
 ### Páginas en orden
 
 - [Bases de datos NoSQL con MongoDB](https://mjsplayground.github.io/fp-dam2-acda/mongodb/) — [fuente](docs/mongodb/index.md).
+- [HTTP, REST y Postman](https://mjsplayground.github.io/fp-dam2-acda/mongodb/rest/) — [fuente](docs/mongodb/rest.md).
 - [Documentos, BSON y modelado](https://mjsplayground.github.io/fp-dam2-acda/mongodb/documentos/) — [fuente](docs/mongodb/documentos.md).
 - [MongoDB con Docker y Compass](https://mjsplayground.github.io/fp-dam2-acda/mongodb/configuracion/) — [fuente](docs/mongodb/configuracion.md).
 - [Persistencia con Spring Data MongoDB](https://mjsplayground.github.io/fp-dam2-acda/mongodb/persistencia/) — [fuente](docs/mongodb/persistencia.md).
@@ -302,7 +297,7 @@ Clase: `es.mjsplayground.acda.mongodb.liga.LigaApplication.main`. config.MongoLo
 
 ### Datos y restablecimiento seguro
 
-Docker/Mongo en27018, aplicación8080; guiado acda_liga y final acda_liga_final. Las sedes CENTRO y NORTE están preparadas. Usa equipos de revisión con nombres únicos; elimina sólo esos equipos al terminar, sin borrar volúmenes ni documentos ajenos en Compass. Las pruebas crean bases acda_qa_fases_UUID/acda_qa_niveles_UUID y verifican su nombre antes de limpiarlas.
+Docker/Mongo en27018, aplicación8080; guiado acda_liga y final acda_liga_final. Las sedes CENTRO y NORTE están preparadas. Empieza por importar `postman/liga.postman_collection.json` y ejecutar **00 Primer contacto** para observar un 200 y un 400. Continúa por carpetas y usa Compass para comparar el documento tras el conflicto de jornada. Usa equipos de revisión con nombres únicos; elimina sólo esos equipos al terminar, sin borrar volúmenes ni documentos ajenos en Compass. Las pruebas crean bases acda_qa_fases_UUID/acda_qa_niveles_UUID y verifican su nombre antes de limpiarlas.
 
 ### Casos y resultados observables
 

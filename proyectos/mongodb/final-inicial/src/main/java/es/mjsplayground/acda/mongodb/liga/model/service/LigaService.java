@@ -106,7 +106,11 @@ public class LigaService {
       throw new LigaException(400, "Jugador: nombre1–60, dorsal1–99 y posición válida");
   }
 
-  protected Jugador jugador(Equipo e, String id) {
+  public Jugador obtenerJugador(String equipoId, String jugadorId) {
+    return jugador(obtener(equipoId), jugadorId);
+  }
+
+  Jugador jugador(Equipo e, String id) {
     return e.jugadores().stream()
         .filter(j -> j.id().equals(id))
         .findFirst()
@@ -176,42 +180,13 @@ public class LigaService {
 
   public List<Jugador> filtrarJugadores(String id, int minGoles, Boolean disponibles) {
     // TODO competición: resolver los nuevos requisitos del cliente
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: competición: resolver los nuevos requisitos del cliente");
   }
 
   public Equipo disponibilidad(String id, String jugadorId, Boolean disponible) {
     // TODO competición: resolver los nuevos requisitos del cliente
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: competición: resolver los nuevos requisitos del cliente");
-  }
-
-  public Equipo registrarJornada(String id, JornadaRequest r) {
-    // TODO competición: resolver los nuevos requisitos del cliente
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: competición: resolver los nuevos requisitos del cliente");
-  }
-
-  public record Clasificacion(
-      String equipoId,
-      String nombre,
-      int jugados,
-      int puntos,
-      int golesFavor,
-      int golesContra,
-      int diferencia) {}
-
-  public List<Clasificacion> clasificacion() {
-    // TODO competición: resolver los nuevos requisitos del cliente
-    throw new UnsupportedOperationException(
-        "Etapa pendiente: competición: resolver los nuevos requisitos del cliente");
-  }
-
-  public record Racha(List<String> resultados) {}
-
-  public Racha racha(String id) {
-    // TODO competición: resolver los nuevos requisitos del cliente
-    throw new UnsupportedOperationException(
+    throw new EtapaPendienteException(
         "Etapa pendiente: competición: resolver los nuevos requisitos del cliente");
   }
 

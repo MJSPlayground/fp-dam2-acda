@@ -121,3 +121,60 @@ Revisa el plan elegido, si hay recorrido de colección o índice, cuántas clave
 Compara antes y después de un índice con datos representativos y la misma consulta. Una colección con dos equipos y una sola medición no permite afirmar una mejora de rendimiento. El optimizador puede preferir recorrer una colección pequeña aunque exista el índice.
 
 La optimización también incluye evitar recuperar campos innecesarios, consultas repetidas por cada fila y desplazamientos de páginas enormes. No se sustituye una regla de negocio correcta por un cálculo más rápido que devuelve un resultado distinto.
+
+## Documentación OpenAPI y Swagger UI
+
+Una colección Postman permite ejecutar peticiones. Una descripción [OpenAPI](https://spec.openapis.org/oas/v3.0.3.html) define de forma estructurada el contrato de una API: rutas, parámetros, cuerpos, respuestas y requisitos de seguridad. Swagger UI puede representar ese contrato como una interfaz de consulta y exploración.
+
+Por ejemplo, esta descripción reducida documenta una lectura de nuestra API; omite otros endpoints y el esquema completo para centrarse en sus elementos:
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Gestión de competición
+  version: 1.0.0
+paths:
+  /api/equipos/{id}:
+    get:
+      summary: Consultar un equipo
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Equipo encontrado
+        '404':
+          description: No existe ese equipo
+```
+
+`required: true` indica que la ruta no puede completarse sin su ID. Las respuestas describen los resultados previstos, pero escribir un `404` en el documento no hace que Java lo devuelva automáticamente. Hay que contrastar contrato, controlador, manejador de errores y pruebas.
+
+En Spring Boot, [springdoc-openapi](https://springdoc.org/) puede generar una descripción a partir de los controladores y mostrar Swagger UI. Antes de añadirlo debe comprobarse su compatibilidad con la versión de Spring utilizada. La práctica no presupone que exista `/swagger-ui` si esa dependencia no está incorporada.
+
+La documentación generada se revisa: campos internos, respuestas incompletas o ejemplos con datos sensibles no deben aparecer por defecto. Una operación ejecutada desde Swagger UI sigue estando sometida a autenticación, autorización y reglas del servicio.
+
+## Seguridad de la API
+
+La aplicación de aprendizaje usa un backend local. Publicarla en una red accesible requiere añadir una política de seguridad, no solo cambiar la dirección de escucha.
+
+Un cliente que se identifica puede enviar una cabecera `Authorization: Bearer ...`. El backend debe verificar el token en un componente común antes de atender los endpoints protegidos. Un token válido identifica; el servicio o una política de autorización comprueba después si ese usuario es propietario, gestor o administrador para la operación solicitada.
+
+| Situación | Respuesta coherente |
+| --- | --- |
+| No se presenta identidad válida para un recurso protegido | `401 Unauthorized` |
+| Identidad válida sin permiso para esa operación | `403 Forbidden` |
+| Datos inválidos dentro de una operación permitida | `400 Bad Request` |
+| Jornada duplicada con el estado de negocio | `409 Conflict` |
+
+También deben protegerse las rutas que consultan información, no solo las que escriben. La [integración de Spring Security para servidores de recursos](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/index.html) aporta componentes para verificar tokens; elegir la estrategia concreta exige alinear emisor, claves y claims con el proveedor de identidad.
+
+**CORS no autentica**: limita determinadas peticiones de navegadores, pero no impide que otro cliente HTTP llame a la API. El backend sigue siendo responsable de validar entradas y no filtrar causas técnicas a las respuestas.
+
+Una revisión real de seguridad debe comprobar lectura de recursos ajenos, modificación de propietarios, cancelaciones indebidas y permisos por rol, además del login correcto.
+
+## Transacciones multidocumento
+
+La escritura atómica de una jornada y de sus incrementos actúa sobre un solo documento. Si el diseño guardara un marcador en cada uno de los dos equipos y exigiera que ambos cambios se confirmasen juntos, necesitaría coordinación multidocumento. MongoDB admite transacciones en conjuntos de réplicas y clústeres fragmentados. El servidor local del guiado funciona como instancia individual. Un desarrollo que necesitara esa garantía tendría que preparar otra topología, abrir una sesión y probar abortos, reintentos y escrituras concurrentes. Consulta la [documentación de transacciones de MongoDB](https://www.mongodb.com/docs/manual/core/transactions/).

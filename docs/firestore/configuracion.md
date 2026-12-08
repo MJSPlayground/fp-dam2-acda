@@ -1,92 +1,95 @@
-﻿# Configuración y acceso seguro
+# Configuración y acceso seguro
 
-El proyecto separa el backend de la base. Spring Boot atiende peticiones HTTP; el SDK de servidor comunica Java con Firestore. Antes de implementar CRUD conviene comprobar esa frontera sin introducir credenciales ni depender de una cuenta cloud.
+!!! important "Antes de entrar en Firebase Console"
 
-## Dos modos con objetivos distintos
+    Para esta actividad la cuenta del centro no sirve para darte de alta. Usa un Gmail personal y crea uno para el tema si hace falta. Utiliza únicamente datos ficticios en un proyecto propio y exclusivo de prácticas.
 
-| Modo | Dónde están los datos | Identidad y permisos | Uso en el tema |
-| --- | --- | --- | --- |
-| Emulador | Proceso local de Firestore | Configuración demo sin claves privadas | Recorrido inicial y pruebas reproducibles |
-| Cloud | Proyecto remoto de Google Cloud/Firebase | Credenciales de servidor e IAM | Explorar servicio remoto, permisos e índices con una cuenta autorizada |
+## Crear la base de prácticas
 
-El proyecto arranca en modo **emulador** con ID `demo-acda-reservas`. No hace falta crear un proyecto real para seguir el guiado. Un ID con prefijo `demo-` permite distinguir ese entorno de un proyecto remoto, pero no es una contraseña.
+1. Abre [Firebase Console](https://console.firebase.google.com/) y selecciona **Añadir proyecto** o **Crear un proyecto**. Ponle un nombre que puedas identificar y guarda su **ID del proyecto**, visible en la configuración general. Es el valor que utilizará Java, aunque el nombre visible sea distinto.
+2. Confirma que el proyecto usa el plan **Spark**. Puedes prescindir de Google Analytics para esta actividad. Sigue el [inicio rápido de Firestore Standard](https://firebase.google.com/docs/firestore/quickstart).
+3. En **Bases de datos y almacenamiento → Firestore**, elige **Crear base de datos**, selecciona **Standard** y crea la base predeterminada `(default)` en modo nativo. Elige la [localización](https://firebase.google.com/docs/firestore/locations) con criterio. Este ajuste determina dónde se guardan los datos y no se cambia al editar el nombre del proyecto.
+4. Elige **modo de producción** para empezar con las reglas de cliente cerradas. En la pestaña **Reglas** debe quedar denegada la lectura y escritura para los SDK web y móviles. La aplicación Java se autoriza por IAM y el servidor local escucha en `127.0.0.1`.
 
-Para aprender, el emulador permite repetir reservas sin crear una cuenta ni gestionar una clave privada. Cloud permite estudiar un servicio remoto, su localización y sus permisos. Mantén ese entorno separado de las comprobaciones locales que crean y eliminan datos. Cambiar de modo no completa un TODO ni corrige sus errores.
+La [cuota gratuita de Firestore](https://firebase.google.com/docs/firestore/pricing#free-quota) cubre una base por proyecto. Incluye 50 000 lecturas, 20 000 escrituras y 20 000 borrados al día, además de 1 GiB de almacenamiento y 10 GiB de transferencia saliente al mes. El recorrido utiliza pocos documentos y está diseñado para el [plan Spark sin facturación](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans). Si agotas una cuota, revisa **Uso** en la consola y espera a su renovación.
 
-## Arranque local desde IntelliJ
+## Tres identidades distintas
 
-Abre el proyecto Maven y espera la sincronización, como en [preparación y Run](../ayuda/proyectos-maven.md). El recorrido utiliza dos clases ejecutables:
+| Identidad | Para qué sirve |
+| --- | --- |
+| Tu Gmail personal en Firebase Console | Crear el proyecto, configurar la base e inspeccionar los documentos. |
+| La identidad que usa Java | Ejecutar las operaciones en Firestore con permisos de Google Cloud IAM. Puede ser tu usuario mediante ADC local o una cuenta de servicio. |
+| Usuarios de Firebase Authentication | Identificar a las personas que usan una aplicación. Este inicio de sesión queda en [Ampliación](ampliacion.md#firebase-authentication). |
 
-1. Ejecuta `es.mjsplayground.acda.firestore.reservas.config.Emulador.main`. Mantén ese proceso abierto. El lanzador utiliza el emulador oficial y verifica el archivo descargado según su configuración.
-2. Ejecuta `es.mjsplayground.acda.firestore.reservas.ReservasApplication.main` en otra configuración Run.
-3. Abre `http://localhost:8080` en el navegador. Esta dirección corresponde a la aplicación; el emulador escucha en `127.0.0.1:8085`.
+La biblioteca Java de servidor [aplica IAM](https://docs.cloud.google.com/firestore/native/docs/security/iam). Las reglas de cliente actúan en otro punto. Mantén las reglas cerradas y conserva la validación de datos en `ReservaService`: las dos protecciones tienen objetivos distintos.
 
-Son dos procesos diferentes. Cerrar la ventana del navegador no detiene el servidor. Si el emulador se cierra, la portada puede seguir cargando porque los archivos de interfaz pertenecen a Spring; las operaciones de datos fallarán.
+## Elegir las credenciales de Java
 
-La primera descarga del emulador requiere conexión de red. Si el puerto ya está ocupado, comprueba si sigue abierta otra ejecución antes de lanzar un segundo proceso. No cambies un puerto en un único sitio dejando el backend conectado al anterior.
-
-La configuración `FIRESTORE_EMULATOR_HOST` utiliza formato `host:puerto`, sin `http://`. Los valores entregados permiten trabajar localmente sin cuentas de servicio. Consulta el [uso del SDK de servidor con el emulador](https://firebase.google.com/docs/emulator-suite/connect_firestore) para contrastar este mecanismo y sus diferencias respecto al servicio remoto.
-
-## Qué prepara FirestoreConfig
-
-`FirestoreConfig` es configuración de Spring: produce los objetos compartidos que se inyectan en las capas de acceso. No debemos inicializar una aplicación Firebase distinta por cada petición.
-
-El [Firebase Admin SDK para Java](https://firebase.google.com/docs/admin/setup) utiliza `FirebaseOptions` para indicar proyecto y credenciales, y `FirebaseApp` para representar la aplicación inicializada. El cliente `Firestore` se obtiene mediante `FirestoreClient` y se cierra al terminar el backend.
-
-Este esquema muestra la inicialización conceptual de **cloud**, separada del modo demo preparado. No es el código que debes copiar para arrancar localmente:
+`FirestoreConfig` prepara un cliente para toda la aplicación. Lee el ID del proyecto y busca las credenciales mediante **Application Default Credentials** (ADC). El código preparado construye las opciones de Firebase y obtiene el cliente de documentos:
 
 ```java
+GoogleCredentials credenciales = GoogleCredentials.getApplicationDefault();
 FirebaseOptions opciones = FirebaseOptions.builder()
-    .setProjectId("identificador-del-proyecto-real")
-    .setCredentials(GoogleCredentials.getApplicationDefault())
+    .setProjectId(proyecto)
+    .setCredentials(credenciales)
     .build();
 FirebaseApp app = FirebaseApp.initializeApp(opciones);
 Firestore db = FirestoreClient.getFirestore(app);
 ```
 
-`getApplicationDefault` utiliza el mecanismo de credenciales predeterminadas del entorno. En un servicio desplegado puede usar una identidad asociada al entorno; en desarrollo se configura una identidad autorizada. No requiere incrustar una clave privada en una clase Java.
+El proyecto Maven también comprueba una lectura al arrancar: si el ID, la identidad o la conexión son incorrectos, IntelliJ muestra el diagnóstico antes de abrir la aplicación. Cada repositorio utiliza el cliente que recibe por constructor. [Admin SDK para Java](https://firebase.google.com/docs/admin/setup).
 
-El modo emulador del proyecto configura explícitamente su host y una identidad local sin autoridad en cloud. El modo `cloud` solo se utiliza cuando se selecciona expresamente y se proporciona un proyecto real; no se activa como fallback cuando el emulador no responde.
+Puedes configurar las credenciales de una de estas dos formas.
 
-## Crear un entorno cloud de forma consciente
+### ADC local con tu usuario, sin descargar una clave
 
-Para explorar el servicio remoto con una cuenta autorizada, entra en Firebase Console y selecciona o crea el proyecto apropiado. Dentro de Firestore Database, revisa la creación de la base y sus opciones vigentes. Elige la localización teniendo en cuenta dónde estarán usuarios y backend, los requisitos de datos y las condiciones del servicio.
+Utiliza esta opción si la creación de claves está restringida o si deseas trabajar sin una clave de cuenta de servicio. Instala la [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install) y ejecuta estos comandos desde el equipo donde usas IntelliJ. Sustituye `ID_DEL_PROYECTO` y elige en el navegador la cuenta que tiene acceso a tu proyecto.
 
-La [localización de Firestore](https://firebase.google.com/docs/firestore/locations) es una decisión de infraestructura que no se cambia como un nombre de colección. No elijas una región al azar pensando que el código corregirá después la latencia o la residencia de los datos.
-
-Antes de una prueba remota, comprueba ID de proyecto, base seleccionada, credenciales e IAM, límites de uso y política de limpieza de sus datos. El emulador no genera una cuenta real ni demuestra que esos permisos cloud funcionen. Comprueba el acceso desde tu backend autorizado y observa el documento en la consola; una sesión de emulador no prepara esos permisos remotos.
-
-## IAM y reglas de clientes no son la misma protección
-
-El acceso desde los SDK móviles o web de cliente se controla mediante Firebase Authentication y reglas de seguridad Firestore, según la arquitectura. El **SDK Admin de servidor no aplica esas reglas de cliente**: utiliza credenciales de servidor y permisos IAM. Una regla que prohíba todas las escrituras desde un cliente no convierte automáticamente en segura una API Java con privilegios.
-
-La [descripción de seguridad de Firestore](https://firebase.google.com/docs/firestore/security/overview) distingue ambos caminos. En nuestra arquitectura el navegador llama a la API y esta llama a Firestore. Por tanto, la API debe validar las entradas, identificar a sus usuarios cuando se exponga y autorizar cada operación.
-
-```text
-Cliente directo → reglas Firestore + identidad de cliente
-
-Navegador → API propia → SDK Admin → permisos IAM de servidor
-            ↑
-       autenticación y autorización de la API
+```shell
+gcloud config set project ID_DEL_PROYECTO
+gcloud auth application-default login
+gcloud auth application-default set-quota-project ID_DEL_PROYECTO
 ```
 
-No se entrega una clave privada al frontend para que este «se conecte mejor». El identificador de proyecto y una clave privada tienen funciones y riesgos distintos. La práctica local no incorpora acceso público autenticado: ese diseño se estudia en [Ampliación](ampliacion.md#seguridad-de-la-api).
+El acceso con ADC local necesita permiso para leer y escribir documentos en el proyecto. El rol predefinido **Cloud Datastore User** (`roles/datastore.user`) basta para el CRUD y las consultas. Para asignar y usar el proyecto de cuota se requiere también `serviceusage.services.use`, incluido en **Service Usage Consumer** (`roles/serviceusage.serviceUsageConsumer`). Si falta alguna autorización, revisa **IAM** del proyecto con quien lo administra y comprueba que la API de Firestore esté habilitada.
 
-## Credenciales fuera del repositorio
+El inicio de sesión crea un archivo privado en el perfil local, fuera del proyecto Maven. Deja `GOOGLE_APPLICATION_CREDENTIALS` sin definir en la configuración Run **y en su entorno heredado**, para que ADC encuentre ese archivo. Configura `GOOGLE_CLOUD_PROJECT` de todas formas: este valor identifica la base que Java abrirá, mientras el proyecto de cuota identifica dónde se contabiliza el uso. Consulta las guías de [ADC local](https://docs.cloud.google.com/docs/authentication/set-up-adc-local-dev-environment) y [proyecto de cuota](https://docs.cloud.google.com/docs/quotas/set-quota-project).
 
-En un entorno que utilice un archivo de cuenta de servicio, `GOOGLE_APPLICATION_CREDENTIALS` puede apuntar a su ruta externa. El archivo no se copia a `src/main/resources`, al ZIP de descarga ni a una carpeta estática. Tampoco se publica su contenido en capturas, logs o ejemplos Postman.
+### Cuenta de servicio con archivo de clave externo
 
-IAM debe conceder a la identidad del servidor solo los permisos necesarios. Darle un rol administrador para evitar un error oculta un problema de autorización y aumenta el impacto de un fallo de la API. Si una clave se expone, retirarla de un commit posterior no revoca la credencial: hace falta invalidarla y revisar su uso.
+Si el proyecto permite crear claves, usa una cuenta de servicio dedicada y asígnale **Cloud Datastore User** en el proyecto de prácticas. Los índices los crea la persona que administra el proyecto, con **Cloud Datastore Index Admin** (`roles/datastore.indexAdmin`) o un rol que incluya esos permisos. La aplicación puede consultar un índice sin administrarlo.
 
-## Diagnosticar el entorno
+En Google Cloud Console, selecciona el proyecto y abre **IAM y administración → Cuentas de servicio**. Selecciona la cuenta, abre **Claves → Añadir clave → Crear clave nueva → JSON**. La identidad que crea la clave necesita `iam.serviceAccountKeys.create`, incluido en **Service Account Key Admin**, asignable sobre la cuenta de servicio. Si la política bloquea la creación, sigue el recorrido de ADC local. [Guía de creación de claves](https://docs.cloud.google.com/iam/docs/keys-create-delete).
 
-| Situación | Qué comprobar |
+!!! warning "El archivo de conexión es privado"
+
+    La descarga incluye el código de configuración, pero no el fichero privado de conexión a Firebase. Los archivos de conexión son personales. Configura tu propio proyecto y tus propias credenciales.
+
+    Guarda el JSON en una carpeta privada fuera del árbol del proyecto. Nunca lo pongas en Git, `src/main/resources`, el frontend, archivos ZIP o JAR, PDF, capturas, logs o una configuración IntelliJ compartida. Si una clave se expone, revócala y revisa su uso.
+
+## Arrancar desde IntelliJ
+
+1. Abre como Maven la carpeta con `pom.xml`. Aplica la [configuración de JDK y Run](../ayuda/proyectos-maven.md).
+2. Abre `ReservasApplication`, en `es.mjsplayground.acda.firestore.reservas`. Usa **Run → Edit Configurations** y crea o edita una configuración de tipo **Application** para su método `main`.
+3. En **Environment variables** añade `GOOGLE_CLOUD_PROJECT` con el ID exacto del proyecto. Si usas un JSON de cuenta de servicio, añade `GOOGLE_APPLICATION_CREDENTIALS` con su ruta absoluta externa, por ejemplo `C:\claves-locales
+eservas-practicas.json`. Guarda esta configuración localmente en IntelliJ.
+4. Ejecuta `ReservasApplication.main` y abre `http://127.0.0.1:8080`. En el proyecto inicial comprueba que **Nueva reserva** muestra SALA-A y SALA-B. Si aún estás completando los métodos del guiado, las operaciones pendientes muestran un aviso de etapa.
+
+## Primera lectura y escritura
+
+Para comprobar el acceso de extremo a extremo desde IntelliJ, utiliza la **solución del guiado** o el proyecto inicial una vez completas las etapas de conversión y alta. Detén la variante anterior antes de arrancar la siguiente.
+
+Crea una reserva de SALA-A, con una fecha de prueba, de 10 a 12, responsable `Recepción de prueba` y ocho asistentes. Pulsa **Guardar**. La tabla debe mostrar la reserva como `ACTIVA`. En Firebase Console abre **Firestore → Datos → reservas**, busca ese documento y compara los campos con el formulario. Reinicia Java, recarga la tabla y comprueba que vuelve a aparecer. Java vuelve a leer Firestore y el documento sigue allí. Cuando termines la prueba, elimina esa reserva desde su fila.
+
+## Diagnosticar el arranque
+
+| Qué ocurre | Qué revisar |
 | --- | --- |
-| La web no abre | Proceso Spring, puerto 8080 y URL de la aplicación |
-| La web abre pero los datos fallan | Proceso emulador, host 8085 y logging del backend |
-| `PERMISSION_DENIED` en cloud | Identidad efectiva, proyecto e IAM |
-| Parece no haber documentos | Proyecto, modo, colección y ciclo de vida de los datos locales |
-| Una consulta falla solo en cloud | Índices y diferencias documentadas del emulador |
-| El starter devuelve `501` | Operación pendiente de implementar; no indica falta de credenciales |
+| Falta el proyecto | `GOOGLE_CLOUD_PROJECT` en la configuración Run y coincidencia con el ID de la consola. |
+| No se encuentran las credenciales | Ruta privada y accesible del JSON, o inicio de sesión ADC desde el mismo usuario del sistema que abre IntelliJ. |
+| Firestore deniega el acceso | Identidad efectiva de Java, proyecto, IAM, API habilitada y permisos sobre el proyecto de cuota si usas ADC local. |
+| Falta la base o no se ve el documento | Proyecto seleccionado en la consola, base `(default)` y colección `reservas`. |
+| La aplicación no abre | Mensaje de arranque, conexión de red y disponibilidad del puerto 8080. |
+| Una combinación pide un índice | Crea el índice en el proyecto de prácticas y espera a que esté disponible. Sigue [la guía de consultas](consultas.md#crear-los-indices-del-proyecto). |
 
-Para interpretar stack traces y depurar sin ocultar las causas, utiliza [la guía de diagnóstico](../ayuda/diagnostico.md). Continúa con [repositorio y servicio](persistencia.md).
+La [guía de diagnóstico](../ayuda/diagnostico.md) te ayuda a seguir la causa del fallo sin publicar valores privados. Continúa con [persistencia y reglas de reserva](persistencia.md).

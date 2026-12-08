@@ -14,6 +14,7 @@ class LigaServiceTest {
   SedeRepository sedes = mock(SedeRepository.class);
   EstadisticasRepository stats = mock(EstadisticasRepository.class);
   LigaService service = new LigaService(equipos, sedes, stats);
+  CompeticionService competicion = new CompeticionService(equipos, service);
 
   @BeforeEach
   void configurar() {
@@ -115,7 +116,7 @@ class LigaServiceTest {
     when(equipos.findAll()).thenReturn(List.of(b, a, d, e, c));
     assertEquals(
         List.of("C", "E", "D", "A", "B"),
-        service.clasificacion().stream().map(LigaService.Clasificacion::nombre).toList());
+        competicion.clasificacion().stream().map(CompeticionService.Clasificacion::nombre).toList());
   }
 
   @Test
@@ -133,6 +134,6 @@ class LigaServiceTest {
             jornada("3", "2030-01-03", 0, 2),
             jornada("4", "2030-01-04", 1, 0));
     when(equipos.findById(id)).thenReturn(Optional.of(e));
-    assertEquals(List.of("D", "V", "V", "D", "E"), service.racha(id).resultados());
+    assertEquals(List.of("D", "V", "V", "D", "E"), competicion.racha(id).resultados());
   }
 }

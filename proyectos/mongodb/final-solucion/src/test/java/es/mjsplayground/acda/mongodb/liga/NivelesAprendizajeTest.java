@@ -28,6 +28,7 @@ class NivelesAprendizajeTest {
     r.add("spring.data.mongodb.database", () -> DB);
   }
 
+  @Autowired CompeticionService competicion;
   @Autowired LigaService servicio;
   @Autowired EquipoRepository equipos;
   @Autowired MongoTemplate mongo;
@@ -89,18 +90,18 @@ class NivelesAprendizajeTest {
         new JornadaRequest("j1", "2044-03-20", "Rival", 2, 1, List.of(new Aportacion("a", 1, 0)));
     assertEquals(
         400,
-        assertThrows(LigaException.class, () -> servicio.registrarJornada(e.id(), incorrecta))
+        assertThrows(LigaException.class, () -> competicion.registrarJornada(e.id(), incorrecta))
             .estado());
     assertEquals(e, servicio.obtener(e.id()));
     JornadaRequest correcta =
         new JornadaRequest("j1", "2044-03-20", "Rival", 2, 1, List.of(new Aportacion("a", 2, 1)));
-    servicio.registrarJornada(e.id(), correcta);
+    competicion.registrarJornada(e.id(), correcta);
     Equipo confirmado = servicio.obtener(e.id());
     assertEquals(new Estadisticas(3, 5, 2), confirmado.jugadores().getFirst().estadisticas());
     assertEquals(1, confirmado.jornadas().size());
     assertEquals(
         409,
-        assertThrows(LigaException.class, () -> servicio.registrarJornada(e.id(), correcta))
+        assertThrows(LigaException.class, () -> competicion.registrarJornada(e.id(), correcta))
             .estado());
     assertEquals(confirmado, servicio.obtener(e.id()));
     assertEquals(
@@ -121,7 +122,7 @@ class NivelesAprendizajeTest {
         () -> {
           salida.await();
           try {
-            servicio.registrarJornada(e.id(), r);
+            competicion.registrarJornada(e.id(), r);
             return 200;
           } catch (LigaException x) {
             return x.estado();
@@ -159,9 +160,9 @@ class NivelesAprendizajeTest {
     Equipo vacio =
         equipos.insert(
             new Equipo(null, "B equipo", "SENIOR", "CENTRO", List.of(), List.of(), null));
-    assertEquals(List.of("V", "E", "D"), servicio.racha(e.id()).resultados());
-    assertTrue(servicio.racha(vacio.id()).resultados().isEmpty());
-    var tabla = servicio.clasificacion();
+    assertEquals(List.of("V", "E", "D"), competicion.racha(e.id()).resultados());
+    assertTrue(competicion.racha(vacio.id()).resultados().isEmpty());
+    var tabla = competicion.clasificacion();
     assertEquals(e.id(), tabla.getFirst().equipoId());
     assertEquals(4, tabla.getFirst().puntos());
     assertEquals(3, tabla.getFirst().jugados());

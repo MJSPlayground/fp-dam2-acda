@@ -53,13 +53,27 @@ Una secuencia de resultados 2–1, 0–0 y 1–3, en ese orden cronológico, pro
 
 Resuelve los cálculos con Java y los conocimientos del tema. No se exige utilizar el Aggregation Pipeline de Ampliación ni incorporar transacciones entre documentos.
 
-## Comprobaciones de integración
+## Contrato y comprobaciones en Postman
 
-La interfaz ya conoce las operaciones de consultas, disponibilidad, jornadas, clasificación y racha. El backend debe respetar sus rutas y estructuras. Reutiliza [el contrato de errores HTTP](../firestore/rest.md) y el diagnóstico de [conflictos y atomicidad](atomicidad.md).
+Usa la colección de esta descarga. **00–04** comprueban las funciones heredadas. **05–07** corresponden a tus cambios. Importa la colección y conserva `baseUrl` apuntando a tu aplicación local.
 
-Comprueba el recorrido guiado después de incorporar las funciones: edición del equipo, mantenimiento de jugadores, filtros y suma ordinaria de estadísticas. Los cambios nuevos no deben reiniciar plantillas ni perder actualizaciones realizadas por otra operación.
+| Carpeta | Operación | Resultado esperado |
+| --- | --- | --- |
+| 05 Base | `GET /api/equipos/{id}/jugadores?minGoles=1&disponibles=true` | `200`, lista de jugadores coincidentes |
+| 05 Base | `PATCH /api/equipos/{id}/jugadores/{jugadorId}/disponibilidad` con `{"disponible":false}` | `200`, equipo actualizado con cifras intactas |
+| 06 Aplicación | `POST /api/equipos/{id}/jornadas` | `201`, equipo actualizado y `Location` de la jornada |
+| 07 Reto avanzado | `GET /api/clasificacion` | `200`, filas ordenadas con puntuación y desempates |
+| 07 Reto avanzado | `GET /api/equipos/{id}/racha` | `200`, racha cronológica del equipo |
 
-El starter marca las funciones nuevas como pendientes y conserva las anteriores. Los tests deben observar el estado posterior a un rechazo y una versión obsoleta, además de sus respuestas. No se considera resuelto un requisito porque la interfaz muestre un mensaje de éxito.
+Una jornada 0–0 sin aportaciones se solicita así:
+
+```json
+{"id":"j-01","fecha":"2026-10-15","rival":"Club Ejemplo","golesFavor":0,"golesContra":0,"aportaciones":[]}
+```
+
+Cada aportación tiene `jugadorId`, `goles` y `asistencias`. Repetir `j-01` sobre el mismo equipo produce `409`. En Compass y mediante `GET /api/equipos/{id}`, compara el documento antes y después del rechazo. Tanto el historial como los contadores deben coincidir. Un filtro inválido devuelve `400`, y un ID válido que no existe da `404`. Revisa [el formato de error](rest.md#estados-de-exito-y-de-error).
+
+Usa IDs de tus propias altas. Para observar los documentos de la colección manualmente, detente antes de sus peticiones de limpieza. Al terminar comprueba también que las altas, la edición de plantilla y la suma ordinaria de estadísticas siguen funcionando.
 
 ## Comprobaciones optativas por nivel
 

@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class ApiContractTest {
   LigaService service = mock(LigaService.class);
   MockMvc api =
-      MockMvcBuilders.standaloneSetup(new LigaController(service))
+      MockMvcBuilders.standaloneSetup(new LigaController(service, null))
           .setControllerAdvice(new ApiErrors())
           .build();
 
