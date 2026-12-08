@@ -6,6 +6,22 @@ En este proyecto Postman pide operaciones a Spring Boot. Spring convierte la ent
 Postman → LigaController → servicio → repositorio → MongoDB
 ```
 
+## Probar con Postman
+
+Arranca MongoDB y Java con el proyecto inicial siguiendo las [instrucciones de arranque del guiado](proyecto.md#arranque-desde-intellij). Usa Postman Desktop o instala y selecciona [Desktop Agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent/) si trabajas desde Postman web. El agente de escritorio accede al servidor de tu ordenador.
+
+1. Pulsa **Import** y elige `postman/liga.postman_collection.json` del proyecto extraído. Abre sus variables y verifica `baseUrl` = `http://localhost:8080`.
+2. Abre **00 Primer contacto** y envía estas dos peticiones.
+
+    - `GET /api/sedes` devuelve `200` y una lista con las sedes CENTRO y NORTE.
+    - `GET /api/equipos?pagina=-1` devuelve `400` y un objeto JSON de error con `estado`, `mensaje`, `ruta` e `instante`.
+
+3. Observa el estado (**Status**) y el cuerpo (**Body**) de ambas respuestas. Comprueba los resultados en **Test Results**.
+
+Al terminar una fase, selecciona su carpeta y usa **Run folder** para ejecutar sus peticiones en orden. Los scripts guardan los IDs devueltos por las altas para utilizarlos en las peticiones siguientes. Revisa la primera aserción que falle antes de continuar.
+
+Si el servidor no responde, comprueba proceso y puerto. Si se recibe HTML, revisa la ruta y el prefijo `/api`. Un `501` señala trabajo pendiente en el inicial. Ante un `500`, consulta el registro de Java y comprueba la conexión local de MongoDB.
+
 ## La petición y su respuesta
 
 Una **petición** indica el método, la ruta y, cuando proceda, parámetros, cabeceras y cuerpo. En `GET /api/equipos?categoria=SENIOR&pagina=0`, `/api/equipos` es la ruta y lo que sigue a `?` son los parámetros de consulta. En `GET /api/equipos/{id}`, sustituyes `{id}` por la identidad de un equipo. `Accept: application/json` indica el formato que esperas; `Content-Type: application/json` describe el cuerpo que envías. Por ejemplo, al crear un equipo envías este objeto:
@@ -98,15 +114,5 @@ El `501` identifica operaciones pendientes de la versión de aprendizaje; la sol
 `@RestControllerAdvice` concentra el tratamiento común de excepciones. El manejador traduce un error de dominio a su estado correspondiente; registra el detalle técnico de un fallo inesperado y devuelve un mensaje seguro. No se incluyen claves, rutas privadas ni stack traces en las respuestas públicas. El [tratamiento de excepciones de Spring MVC](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html) permite separar esta tarea de cada controlador.
 
 La clase `ApiErrors` devuelve los campos `estado`, `mensaje`, `ruta` e `instante`. `estado` repite el código HTTP, `ruta` identifica el endpoint y `instante` sitúa el fallo. No compares solo una frase que pueda cambiar de redacción: observa también el estado HTTP y estos campos estructurados.
-
-## Probar con Postman
-
-Arranca MongoDB y Java siguiendo el [guiado](proyecto.md#arranque-desde-intellij). Usa Postman Desktop o instala y selecciona [Desktop Agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent/) si trabajas desde Postman web. El agente de escritorio accede al servidor de tu ordenador.
-
-1. Pulsa **Import** y elige `postman/liga.postman_collection.json` del proyecto extraído. Abre sus variables y verifica `baseUrl` = `http://localhost:8080`.
-2. Abre **00 Primer contacto**. Envía `GET /api/sedes`: verás `200` y las sedes CENTRO y NORTE. Envía `GET /api/equipos?pagina=-1`: verás `400` y un objeto con `estado`, `mensaje`, `ruta` e `instante`. Las dos peticiones funcionan antes de programar.
-3. Observa **Status**, **Body**, **Headers** y **Test Results**. Al terminar una fase, selecciona su carpeta y usa **Run folder** para ejecutar sus peticiones en orden. Los scripts guardan los IDs devueltos por las altas para utilizarlos en las peticiones siguientes. Revisa la primera aserción que falle antes de continuar.
-
-Si el servidor no responde, comprueba proceso y puerto. Si se recibe HTML, revisa la ruta y el prefijo `/api`. Un `501` señala trabajo pendiente en el inicial. Ante un `500`, consulta el registro de Java y comprueba la conexión local de MongoDB.
 
 En el controlador, `@Valid @RequestBody EquipoRequest body` convierte y comprueba los datos del JSON antes de invocar el servicio. Las restricciones del DTO comprueban campos obligatorios y longitudes. El servicio verifica condiciones que dependen de la liga, como que la sede exista. Compáralo con la creación en [el guiado](proyecto.md#etapa-2-crear-y-editar-equipos).

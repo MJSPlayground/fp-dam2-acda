@@ -71,8 +71,13 @@ El inicio de sesión crea un archivo privado en el perfil local, fuera del proye
 
 1. Abre como Maven la carpeta con `pom.xml`. Aplica la [configuración de JDK y Run](../ayuda/proyectos-maven.md).
 2. Abre `ReservasApplication`, en `es.mjsplayground.acda.firestore.reservas`. Usa **Run → Edit Configurations** y crea o edita una configuración de tipo **Application** para su método `main`.
-3. En **Environment variables** añade `GOOGLE_CLOUD_PROJECT` con el ID exacto del proyecto. Si usas un JSON de cuenta de servicio, añade `GOOGLE_APPLICATION_CREDENTIALS` con su ruta absoluta externa, por ejemplo `C:\claves-locales
-eservas-practicas.json`. Guarda esta configuración localmente en IntelliJ.
+3. En **Environment variables** añade `GOOGLE_CLOUD_PROJECT` con el ID exacto del proyecto. Si usas un JSON de cuenta de servicio, añade `GOOGLE_APPLICATION_CREDENTIALS` con su ruta absoluta externa. Guarda esta configuración localmente en IntelliJ.
+
+    Este ejemplo usa una carpeta privada en Windows.
+
+    ```text
+    C:\claves-locales\reservas-practicas.json
+    ```
 4. Ejecuta `ReservasApplication.main` y abre `http://127.0.0.1:8080`. En el proyecto inicial comprueba que **Nueva reserva** muestra SALA-A y SALA-B. Si aún estás completando los métodos del guiado, las operaciones pendientes muestran un aviso de etapa.
 
 ## Primera lectura y escritura

@@ -45,11 +45,11 @@ Sigue el recorrido de Ficheros a MongoDB. En cada tema, estudia la teoría y ava
 
 - **[Bases de datos documentales con Cloud Firestore](firestore/index.md)**
 
-    Documentos y servicios REST con Spring Boot.
+    Documentos, consultas y persistencia con Cloud Firestore
 
 - **[Bases de datos NoSQL con MongoDB](mongodb/index.md)**
 
-    Persistencia documental y consultas con MongoDB.
+    API REST con Spring Boot, MongoDB y Postman
 
 </div>
 
